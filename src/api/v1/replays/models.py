@@ -118,12 +118,23 @@ class ResultsModel(BaseModel):
 	team1: dict[IntString, UserModel]
 	team2: dict[IntString, UserModel]
 class MatchModel(BaseModel):
-	version: int = Field(description = "Game version of the match, represented as an integer.", examples = [101374])
+	version: int = Field(description = "Replay format version (magic), changes with each major game version", examples = [101374])
 	map: str = Field(description = "Map of the match. Uses internal name", examples = ["levels/avg_abandoned_factory.bin", "levels/avg_tunisia_desert.bin"])
 	mapSettings: str = Field(description = "Map settings of the match.", examples = ["gamedata/missions/cta/tanks/abandoned_factory/abandoned_factory_dom.blk", "gamedata/missions/cta/tanks/tunisia/tunisia_02_bttl.blk"])
 	mapType: str = Field(description = "Gamemode of the match, seems to be derived from `mapSettings`", examples = ["tunisia_02_Bttl", "abandoned_factory_dom"])
 	difficulty: str = Field(description = "Gamemode of the match, such as `Arcade`, `Realistic`, `Simulator`", examples = ["Arcade", "Realistic", "Simulator"])
 	battleType: str
+	mode: str = Field(description = "Conventional game mode derived from the battle type, such as `domination` or `conquest`", examples = ["domination", "conquest", "battle"])
+	gameVersion: int = Field(description = "Client game version as a 64-bit integer")
+	weather: str = Field(description = "Weather condition string of the match")
+	gameTypeName: str = Field(description = "Battle kind derived from the gameType bitmask, such as `random_battles` or `squadron_battles`")
+	killLimit: int = Field(description = "Kill limit of the match")
+	scoreLimit: int = Field(description = "Score limit of the match")
+	timeLimit: int = Field(description = "Time limit of the match in seconds")
+	startTime: int = Field(description = "Match start time (unix timestamp)")
+	playerCount: int = Field(description = "Number of players in the match")
+	isLimitedAmmo: bool = Field(description = "Whether the match had limited ammo")
+	isLimitedFuel: bool = Field(description = "Whether the match had limited fuel")
 class DataModel(BaseModel):
 	status: Literal["OK"] = "OK"
 

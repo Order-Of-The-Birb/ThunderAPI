@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from enum import Enum, IntEnum, auto
 from json import JSONDecodeError
 from typing import Any
 
@@ -7,77 +6,60 @@ from fastapi import status
 from fastapi.exceptions import HTTPException
 
 from utils.connection.blk_utils import Decompress
-
+from utils.replayParser.const import ReplayStructure
 
 @dataclass
 class _ReplayHeader:
-	class ReplayStructure(Enum): # Based on the hexpat
-		class ByteSizes(IntEnum):
-			u32 = 4
-			char = 1
-			difficulty = 1
-			padding = 1
-			u64 = 8
-		magic = (auto(), ByteSizes.u32 , int) # (index, size, type)
-		version = (auto(), ByteSizes.u32, int)
-		level = (auto(), ByteSizes.char * 128, str)
-		levelSettings = (auto(), ByteSizes.char * 260, str)
-		battleType = (auto(), ByteSizes.char * 128, str)
-		environment = (auto(), ByteSizes.char * 128, str)
-		visibility = (auto(), ByteSizes.char * 32, str)
-		rezOffset = (auto(), ByteSizes.u32, int)
-		diff = (auto(), ByteSizes.difficulty, "_Difficulty")
-		_pad1 = (auto(), ByteSizes.padding * 35, None)
-		sessionType = (auto(), ByteSizes.u32, int)
-		_pad2 = (auto(), ByteSizes.padding * 4, None)
-		sessionIdHex = (auto(), ByteSizes.u64, int)
-		_pad3 = (auto(), ByteSizes.padding * 4, None)
-		mSetSize = (auto(), ByteSizes.u32, int)
-		_pad4 = (auto(), ByteSizes.padding * 32, None)
-		locName = (auto(), ByteSizes.char * 128, str)
-		startTime = (auto(), ByteSizes.u32, int)
-		timeLimit = (auto(), ByteSizes.u32, int)
-		scoreLimit = (auto(), ByteSizes.u32, int)
-		_pad5 = (auto(), ByteSizes.padding * 48, None)
-		battleClass = (auto(), ByteSizes.char * 128, str)
-		battleKillStreak = (auto(), ByteSizes.char * 128, str)
-
-	class _Difficulty:
-		unk_nib: int # 4 bits
-		difficulty: int # 4 bits
-		def __init__(self, byte:int):
-			self.unk_nib = byte >> 4
-			self.difficulty = byte & 0x0F
 	#region header fields
+	header: int
 	magic: int
-	version: int
-	level: str
-	levelSettings: str
-	battleType: str
+	level_path: str
+	mission_file: str
+	mission_name: str
 	environment: str
-	visibility: str
-	rezOffset: int
-	diff: _Difficulty
-	sessionType: int
-	sessionIdHex: int
-	mSetSize: int
-	locName: str
-	startTime: int
-	timeLimit: int
-	scoreLimit: int
-	battleClass: str
-	battleKillStreak: str
+	weather: str
+	footer_blk_offset: int
+	difficulty_part_1: int
+	difficulty_part_2: int
+	session_type: int
+	player_count: int
+	session_id: int
+	replay_part_number: int
+	segment_length_sec: int
+	skies_initial_random_seed: int
+	settings_blk_size: int
+	is_world_war: bool
+	location_name: str
+	start_time: int
+	time_limit: int
+	score_limit: int
+	kill_limit: int
+	game_type: int
+	restore_type: int
+	player_no: int
+	num_attempts: int
+	max_attempts: int
+	is_attempts: bool
+	is_limited_ammo: bool
+	is_limited_fuel: bool
+	game_mode: int
+	chapter_name: str
+	battle_kill_streak: str
+	snapshot_period_sec: int
+	game_version: int
 	#endregion
-	def __init__(self, data:bytes):
-		fields = sorted(self.ReplayStructure, key = lambda f: f.value[0]) # Sort by index
+	def __init__(self, data: bytes):
+		fields = sorted(ReplayStructure, key = lambda f: f.value[0]) # Sort by index
 		offset = 0
 		for field in fields:
 			index, size, field_type = field.value
 
-			if field_type == "_Difficulty":
-				value = self._Difficulty(data[offset])
+			if field_type == "_i32":
+				value = int.from_bytes(data[offset:offset+size.value], "little", signed = True)
 			elif field_type is str:
 				value = data[offset:offset+size].split(b"\x00")[0].decode("ascii")
+			elif field_type is bool:
+				value = data[offset] != 0
 			elif field_type is int:
 				value = int.from_bytes(data[offset:offset+size.value], "little")
 			elif field_type is None: # Padding
@@ -86,6 +68,11 @@ class _ReplayHeader:
 
 			setattr(self, field.name, value)
 			offset += size
+
+	@property
+	def difficulty(self) -> int:
+		"""Decoded difficulty (0 = Arcade, 5 = Realistic, 10 = Simulator)."""
+		return self.difficulty_part_1 & 0x0F
 
 class ReplayParser:
 	header: _ReplayHeader
@@ -96,7 +83,7 @@ class ReplayParser:
 
 		self.header = _ReplayHeader(replay)
 		try:
-			self.body = (await Decompress.async_init(replay[self.header.rezOffset:])).as_dict()
+			self.body = (await Decompress.async_init(replay[self.header.footer_blk_offset:])).as_dict()
 			return self
 		except RuntimeError:
 			return
