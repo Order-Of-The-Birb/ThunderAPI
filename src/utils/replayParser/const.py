@@ -1,5 +1,5 @@
-from logging import getLogger as _getLogger
 from enum import Enum, IntEnum, auto
+from logging import getLogger as _getLogger
 
 _logger = _getLogger(__name__)
 
