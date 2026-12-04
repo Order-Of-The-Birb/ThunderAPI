@@ -8,6 +8,7 @@ from fastapi.exceptions import HTTPException
 from utils.connection.blk_utils import Decompress
 from utils.replayParser.const import ReplayStructure
 
+
 @dataclass
 class _ReplayHeader:
 	#region header fields
