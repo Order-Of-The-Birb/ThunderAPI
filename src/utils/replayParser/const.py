@@ -55,9 +55,9 @@ class ReplayStructure(Enum):
 	game_version = (auto(), ByteSizes.u64, int)
 
 DIFFICULTY_NAMES = {
-	0: "Arcade",
-	5: "Realistic",
-	10: "Simulator",
+	0: "arcade",
+	5: "realistic",
+	10: "simulator",
 }
 
 # Exact chapter_name (lowercased) -> conventional mode. Checked before MISSION_MODES.
@@ -93,6 +93,7 @@ def battle_mode_name(chapter_name: str, mission_name: str) -> str:
 	for token in sorted(MISSION_MODES, key = len, reverse = True):
 		if token in mission:
 			return MISSION_MODES[token]
+	_logger.warning(f"Unknown battle mode values given: \n\t{chapter_name =}\n\t{mission_name =}")
 	return "unknown"
 
 def game_type_name(value: int) -> str:
