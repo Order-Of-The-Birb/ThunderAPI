@@ -122,7 +122,7 @@ class MatchModel(BaseModel):
 	map: str = Field(description = "Map of the match. Uses internal name", examples = ["levels/avg_abandoned_factory.bin", "levels/avg_tunisia_desert.bin"])
 	mapSettings: str = Field(description = "Map settings of the match.", examples = ["gamedata/missions/cta/tanks/abandoned_factory/abandoned_factory_dom.blk", "gamedata/missions/cta/tanks/tunisia/tunisia_02_bttl.blk"])
 	mapType: str = Field(description = "Gamemode of the match, seems to be derived from `mapSettings`", examples = ["tunisia_02_Bttl", "abandoned_factory_dom"])
-	difficulty: str = Field(description = "Gamemode of the match, such as `Arcade`, `Realistic`, `Simulator`", examples = ["Arcade", "Realistic", "Simulator"])
+	difficulty: str = Field(description = "Gamemode of the match", examples = ["arcade", "realistic", "simulator"])
 	battleType: str
 	mode: str = Field(description = "Conventional game mode derived from the battle type, such as `domination` or `conquest`", examples = ["domination", "conquest", "battle"])
 	gameVersion: int = Field(description = "Client game version as a 64-bit integer")

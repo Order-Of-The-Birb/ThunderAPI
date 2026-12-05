@@ -4,55 +4,59 @@ from logging import getLogger as _getLogger
 _logger = _getLogger(__name__)
 
 class ReplayStructure(Enum):
-	# Mirrors ReplayHeader from DagorEngine (see WrplReplayParser: replay/include/Replay/ReplayStructs.h)
-	class ByteSizes(IntEnum):
-		u8 = 1
-		u16 = 2
-		u32 = 4
-		u64 = 8
-		char = 1
-		padding = 1
-	header = (auto(), ByteSizes.u32, int) # (index, size, type)
-	magic = (auto(), ByteSizes.u32, int)
-	level_path = (auto(), ByteSizes.char * 128, str)
-	mission_file = (auto(), ByteSizes.char * 260, str)
-	mission_name = (auto(), ByteSizes.char * 128, str)
-	environment = (auto(), ByteSizes.char * 128, str)
-	weather = (auto(), ByteSizes.char * 32, str)
-	footer_blk_offset = (auto(), ByteSizes.u32, int)
-	difficulty_part_1 = (auto(), ByteSizes.u64, int)
-	difficulty_part_2 = (auto(), ByteSizes.u64, int)
-	_pad1 = (auto(), ByteSizes.padding * 20, None)
-	session_type = (auto(), ByteSizes.u32, int)
-	player_count = (auto(), ByteSizes.u32, int)
-	session_id = (auto(), ByteSizes.u64, int)
-	replay_part_number = (auto(), ByteSizes.u8, int)
-	_pad2 = (auto(), ByteSizes.padding * 1, None)
-	segment_length_sec = (auto(), ByteSizes.u16, int)
-	skies_initial_random_seed = (auto(), ByteSizes.u32, int)
-	settings_blk_size = (auto(), ByteSizes.u16, int)
-	_pad3 = (auto(), ByteSizes.padding * 29, None)
-	is_world_war = (auto(), ByteSizes.u8, bool)
-	location_name = (auto(), ByteSizes.char * 128, str)
-	start_time = (auto(), ByteSizes.u32, int)
-	time_limit = (auto(), ByteSizes.u32, int)
-	score_limit = (auto(), ByteSizes.u32, int)
-	kill_limit = (auto(), ByteSizes.u32, int)
-	game_type = (auto(), ByteSizes.u32, int)
-	restore_type = (auto(), ByteSizes.u32, int)
-	player_no = (auto(), ByteSizes.u32, "_i32")
-	_pad4 = (auto(), ByteSizes.padding * 4, None)
-	num_attempts = (auto(), ByteSizes.u32, int)
-	max_attempts = (auto(), ByteSizes.u32, int)
-	is_attempts = (auto(), ByteSizes.u8, bool)
-	is_limited_ammo = (auto(), ByteSizes.u8, bool)
-	is_limited_fuel = (auto(), ByteSizes.u8, bool)
-	_pad5 = (auto(), ByteSizes.padding * 13, None)
-	game_mode = (auto(), ByteSizes.u32, int)
-	chapter_name = (auto(), ByteSizes.char * 128, str)
-	battle_kill_streak = (auto(), ByteSizes.char * 128, str)
-	snapshot_period_sec = (auto(), ByteSizes.u16, int)
-	game_version = (auto(), ByteSizes.u64, int)
+	# https://github.com/FURRO404/WT_KNOWLEDGE_DOCS/blob/master/docs/03-replays.md#12-the-fixed-header-1234-bytes
+	class ByteSizes(Enum):
+		uint8 = (auto(), 1, int)
+		uint16 = (auto(), 2, int)
+		uint32 = (auto(), 4, int)
+		uint64 = (auto(), 8, int)
+		int32 = (auto(), 4, int)
+		char = (auto(), 1, str)
+		padding = (auto(), 1, None)
+		boolean = (auto(), 1, bool)
+	# (index, type, size (optional))
+	header = (auto(), ByteSizes.uint32)
+	magic = (auto(), ByteSizes.uint32)
+	level_path = (auto(), ByteSizes.char, 128)
+	mission_file = (auto(), ByteSizes.char, 260)
+	mission_name = (auto(), ByteSizes.char, 128)
+	environment = (auto(), ByteSizes.char, 128)
+	weather = (auto(), ByteSizes.char, 32)
+	footer_blk_offset = (auto(), ByteSizes.uint32)
+	difficulty_part_1 = (auto(), ByteSizes.uint64)
+	difficulty_part_2 = (auto(), ByteSizes.uint64)
+	_pad1 = (auto(), ByteSizes.padding, 20) # Unknown
+	session_type = (auto(), ByteSizes.uint32)
+	player_count = (auto(), ByteSizes.uint32)
+	session_id = (auto(), ByteSizes.uint64)
+	replay_part_number = (auto(), ByteSizes.uint16)
+	segment_length_sec = (auto(), ByteSizes.uint16)
+	skies_initial_random_seed = (auto(), ByteSizes.uint32)
+	settings_blk_size = (auto(), ByteSizes.uint32)
+	_pad3 = (auto(), ByteSizes.padding, 23)
+	max_respawns = (auto(), ByteSizes.int32)
+	is_world_war = (auto(), ByteSizes.boolean)
+	location_name = (auto(), ByteSizes.char, 128)
+	start_time = (auto(), ByteSizes.uint32)
+	time_limit = (auto(), ByteSizes.uint32)
+	score_limit = (auto(), ByteSizes.uint32)
+	kill_limit = (auto(), ByteSizes.uint32)
+	game_type = (auto(), ByteSizes.uint32)
+	restore_type = (auto(), ByteSizes.uint32)
+	player_no = (auto(), ByteSizes.int32) # Always 0x80000000 for server replays
+	_pad4 = (auto(), ByteSizes.padding, 4) # Unknown
+	num_attempts = (auto(), ByteSizes.uint32)
+	max_attempts = (auto(), ByteSizes.uint32)
+	is_attempts = (auto(), ByteSizes.boolean)
+	is_limited_ammo = (auto(), ByteSizes.boolean)
+	is_limited_fuel = (auto(), ByteSizes.boolean)
+	is_multiplayer = (auto(), ByteSizes.boolean)
+	_pad5 = (auto(), ByteSizes.padding, 12) # Unused
+	game_mode = (auto(), ByteSizes.uint32)
+	chapter_name = (auto(), ByteSizes.char, 128)
+	battle_kill_streak = (auto(), ByteSizes.char, 128)
+	snapshot_period_sec = (auto(), ByteSizes.uint16)
+	game_version = (auto(), ByteSizes.uint64)
 
 DIFFICULTY_NAMES = {
 	0: "arcade",
@@ -91,7 +95,7 @@ def battle_mode_name(chapter_name: str, mission_name: str) -> str:
 		return mode
 	mission = mission_name.lower()
 	for token in sorted(MISSION_MODES, key = len, reverse = True):
-		if token in mission:
+		if f"_{token}" in mission or f"{token}_" in mission:
 			return MISSION_MODES[token]
 	_logger.warning(f"Unknown battle mode values given: \n\t{chapter_name =}\n\t{mission_name =}")
 	return "unknown"

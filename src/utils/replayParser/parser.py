@@ -29,6 +29,7 @@ class _ReplayHeader:
 	segment_length_sec: int
 	skies_initial_random_seed: int
 	settings_blk_size: int
+	max_respawns: int
 	is_world_war: bool
 	location_name: str
 	start_time: int
@@ -53,17 +54,25 @@ class _ReplayHeader:
 		fields = sorted(ReplayStructure, key = lambda f: f.value[0]) # Sort by index
 		offset = 0
 		for field in fields:
-			index, size, field_type = field.value
+			field_values = field.value
+			if len(field_values) == 2:
+				index, field_type = field_values
+				size = field_type.value[1]
+			elif len(field_values) == 3:
+				index, field_type, size = field_values
+			else:
+				raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Invalid replay header configuration. Please contact an admin about this!")
 
-			if field_type == "_i32":
-				value = int.from_bytes(data[offset:offset+size.value], "little", signed = True)
-			elif field_type is str:
+			ByteSizes = ReplayStructure.ByteSizes
+			if field_type is ByteSizes.char:
 				value = data[offset:offset+size].split(b"\x00")[0].decode("ascii")
-			elif field_type is bool:
+			elif field_type is ByteSizes.boolean:
 				value = data[offset] != 0
-			elif field_type is int:
-				value = int.from_bytes(data[offset:offset+size.value], "little")
-			elif field_type is None: # Padding
+			elif field_type in [ByteSizes.uint8, ByteSizes.uint16, ByteSizes.uint32, ByteSizes.uint64]:
+				value = int.from_bytes(data[offset:offset+size], "little")
+			elif field_type in [ByteSizes.int32]:
+				value = int.from_bytes(data[offset:offset+size], "little", signed = True)
+			elif field_type is ByteSizes.padding:
 				offset += size
 				continue
 
