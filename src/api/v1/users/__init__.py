@@ -1,16 +1,17 @@
 from os import getenv
 
-from fastapi import APIRouter, Path, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from fastapi import Request as faRequest
+from fastapi.security import HTTPAuthorizationCredentials
 from typing_extensions import Annotated
 
 from api.shared import limiter
-from api.v1.shared import ServerBearer, TokenBearer
+from api.v1.shared import Authentication, ServerBearer, TokenBearer, optional_security
 from utils.connection import Request
 from utils.helper import dictUtil
 
 from .backend import get_self, get_terse, get_user
-from .models import SIMPLE_COUNTRIES, GamemodesEnum, TerseReturnModel, getUserDirect
+from .models import SIMPLE_COUNTRIES, GamemodesEnum, TerseReturnModel, UserWishlistModel, getUserDirect
 
 router = APIRouter(
 	prefix = "/users",
@@ -117,6 +118,30 @@ async def get_user_direct_countries(
 	userid: Annotated[int, Path(title = "The ID of the user to get information about", description = "The ID of the user to get information about", gt = 0)],
 ):
 	return (await get_user(user, userid))["countries"]
+
+
+@router.get(
+	"/{userid}/wishlist",
+	summary = "Gets a user's vehicle wishlist",
+	description = "Uses your account when you supply a token. Otherwise a configured server account can look up other users. Gaijin determines which entries are visible.",
+	openapi_extra = {"security": [{}]},
+	response_model=list[UserWishlistModel]
+)
+@limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "users")
+async def get_user_wishlist(
+	request: faRequest,
+	userid: Annotated[int, Path(title = "The ID of the user whose wishlist to retrieve", gt = 0)],
+	credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(optional_security)],
+):
+	if credentials is None:
+		user = await Authentication.get_server_auth()
+		if userid == user.uidHint:
+			raise HTTPException(status.HTTP_403_FORBIDDEN, "A user token is required to look up this wishlist")
+	else:
+		user = await Authentication.get_auth(credentials)
+
+	data = await Request.send_template(user, "get_wishlist_json", userid = userid)
+	return data.get("units", [])
 
 
 @router.get(
