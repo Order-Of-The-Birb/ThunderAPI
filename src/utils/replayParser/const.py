@@ -1,4 +1,4 @@
-from enum import Enum, IntEnum, auto
+from enum import Enum, auto
 from logging import getLogger as _getLogger
 
 _logger = _getLogger(__name__)
@@ -6,14 +6,14 @@ _logger = _getLogger(__name__)
 class ReplayStructure(Enum):
 	# https://github.com/FURRO404/WT_KNOWLEDGE_DOCS/blob/master/docs/03-replays.md#12-the-fixed-header-1234-bytes
 	class ByteSizes(Enum):
-		uint8 = (auto(), 1, int)
-		uint16 = (auto(), 2, int)
-		uint32 = (auto(), 4, int)
-		uint64 = (auto(), 8, int)
-		int32 = (auto(), 4, int)
-		char = (auto(), 1, str)
-		padding = (auto(), 1, None)
-		boolean = (auto(), 1, bool)
+		uint8 = (auto(), 1)
+		uint16 = (auto(), 2)
+		uint32 = (auto(), 4)
+		uint64 = (auto(), 8)
+		int32 = (auto(), 4)
+		char = (auto(), 1)
+		padding = (auto(), 1)
+		boolean = (auto(), 1)
 	# (index, type, size (optional))
 	header = (auto(), ByteSizes.uint32)
 	magic = (auto(), ByteSizes.uint32)
