@@ -164,7 +164,7 @@ class UserAuth:
 			)
 
 		async def refresh(self):
-			_logger.debug(f"Refreshing entry for {self.email}")
+			_logger.debug("Refreshing login entry")
 			if datetime.now(UTC) > self.expires:
 				raise AuthenticationError(status.HTTP_401_UNAUTHORIZED, "Login expired. Please reauthenticate.")
 
@@ -185,7 +185,7 @@ class UserAuth:
 				if content.get("error") == "Wrong token":
 					self.expires = datetime.now(UTC)
 					return
-				raise AuthenticationError(status.HTTP_400_BAD_REQUEST, f"An error occurred during authentication: {content}")
+				raise AuthenticationError(status.HTTP_400_BAD_REQUEST, "Gaijin token refresh failed")
 
 			self.expires = datetime.now(UTC) + timedelta(seconds = int(content["token_exp"]))
 
@@ -300,7 +300,7 @@ class UserAuth:
 			schema = dbSchema
 			raw, hash = self._generate_hash()
 			if await (await cur.execute(f"SELECT 1 FROM {schema.tokens.t()} WHERE {schema.tokens.EMAIL} = ?", (email,))).fetchone() is not None:
-				_logger.debug(f"Overwriting old loginentry for {email}")
+				_logger.debug("Replacing existing login entry")
 				await cur.execute(f"""
 					UPDATE {schema.tokens.t()}
 					SET
@@ -327,9 +327,9 @@ class UserAuth:
 		async with self._transaction() as cur:
 			await cur.execute(f"DELETE FROM {dbSchema.tokens.t()} WHERE {dbSchema.tokens.HASH} = ?", (entry.hashed,))
 			if await (await cur.execute(f"SELECT 1 FROM {dbSchema.tokens.t()} WHERE {dbSchema.tokens.HASH} = ?", (entry.hashed,))).fetchone() is None:
-				_logger.debug(f"Removed entry {entry.email}")
+				_logger.debug("Removed login entry")
 				return True
-		_logger.debug(f"Failed to remove entry {entry.email}")
+		_logger.debug("Failed to remove login entry")
 		return False
 	# region Helpers
 	async def _force_write_used_cache(self):
@@ -364,7 +364,7 @@ class UserAuth:
 			try:
 				await entry.refresh()
 			except AuthenticationError:
-				_logger.error(f"Could not refresh entry {entry.email}")
+				_logger.error("Could not refresh login entry")
 				await self.remove_entry(entry)
 			except HTTPException as e:
 				if e.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
@@ -525,7 +525,7 @@ class ServerAuth:
 		if content.get("status") == "LOGINERROR":
 			if content.get("error") == "Wrong token":
 				return await self.__login()
-			raise AuthenticationError(status.HTTP_400_BAD_REQUEST, f"An error occurred during authentication: {content}")
+			raise AuthenticationError(status.HTTP_400_BAD_REQUEST, "Gaijin token refresh failed")
 
 		if "jwt" in content:
 			self._JWT = content["jwt"]
