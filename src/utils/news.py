@@ -420,11 +420,29 @@ class NewsManager:
 	#region Forum
 	async def fetchForumIDs(self) -> tuple[int, ...]:
 		"""Gets the latest "planned battle rating changes" post's ID"""
-		async with Network.get(
-			"https://forum.warthunder.com/tag/br-changes?order=created&ascending=false",
-			Network.ReturnType.TEXT
-		) as resp:
-			document = BeautifulSoup(resp, "lxml")
+		err: bool = False
+		while True:
+			try:
+				async with Network.get(
+					"https://forum.warthunder.com/tag/br-changes?order=created&ascending=false",
+					Network.ReturnType.TEXT
+				) as resp:
+					document = BeautifulSoup(resp, "lxml")
+					break
+			except ClientResponseError as e:
+				if e.status == 522: # Cloudflare connection timed out
+					if not err:
+						_logger.warning("Forum fetching failed due to Cloudflare error")
+						err = True
+					await asyncio.sleep(120) # Cloudflare recommended time
+					continue
+				elif e.status == 429:
+					await asyncio.sleep(10)
+					continue
+				raise
+		if err:
+			_logger.info("Forum URL reachable again")
+
 		rows = document.select("tr.topic-list-item")
 
 		ids = []
