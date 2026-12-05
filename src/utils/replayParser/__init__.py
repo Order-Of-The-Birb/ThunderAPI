@@ -6,15 +6,10 @@ from fastapi import HTTPException, status
 
 import utils.cache as Cache
 import utils.connection.network as Network
+from utils.replayParser.const import battle_mode_name, difficulty_name, game_type_name
 from utils.replayParser.parser import ReplayParser
 
 _logger = getLogger(__name__)
-
-difficultyDict = {
-	0: "Arcade",
-	5: "Realistic",
-	10: "Simulator"
-}
 
 class Replay(dict):
 	def __init__(self):
@@ -77,14 +72,25 @@ class Replay(dict):
 
 		self.update({
 			"status": "OK",
-			"matchId": resultsData.header.sessionIdHex,
+			"matchId": resultsData.header.session_id,
 			"match": {
-				"version": resultsData.header.version,
-				"map": resultsData.header.level,
-				"mapSettings": resultsData.header.levelSettings,
-				"mapType": resultsData.header.battleType,
-				"difficulty": difficultyDict.get(resultsData.header.diff.difficulty, "Unknown"),
-				"battleType": resultsData.header.battleClass
+				"version": resultsData.header.magic,
+				"map": resultsData.header.level_path,
+				"mapSettings": resultsData.header.mission_file,
+				"mapType": resultsData.header.mission_name,
+				"difficulty": difficulty_name(resultsData.header.difficulty),
+				"battleType": resultsData.header.chapter_name,
+				"mode": battle_mode_name(resultsData.header.chapter_name, resultsData.header.mission_name),
+				"gameVersion": resultsData.header.game_version,
+				"weather": resultsData.header.weather,
+				"gameTypeName": game_type_name(resultsData.header.game_type),
+				"killLimit": resultsData.header.kill_limit,
+				"scoreLimit": resultsData.header.score_limit,
+				"timeLimit": resultsData.header.time_limit,
+				"startTime": resultsData.header.start_time,
+				"playerCount": resultsData.header.player_count,
+				"isLimitedAmmo": resultsData.header.is_limited_ammo,
+				"isLimitedFuel": resultsData.header.is_limited_fuel
 			},
 			"results": {
 				"spectators": {},
@@ -93,7 +99,7 @@ class Replay(dict):
 			}
 		})
 		if self["match"]["difficulty"] == "Unknown":
-			_logger.warning(f"Unhandled difficulty type found in replay {replay_id}: {resultsData.header.diff.difficulty}")
+			_logger.warning(f"Unhandled difficulty type found in replay {replay_id}: {resultsData.header.difficulty}")
 		_ = resultsData.body
 		for user in _["player"]:
 
