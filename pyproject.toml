@@ -32,6 +32,9 @@ target-version = "py314"
 line-length = 120
 
 [tool.ruff.lint]
+preview = true
+explicit-preview-rules = true
+
 select = [
 	"D211",
 	"E225",
