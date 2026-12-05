@@ -44,6 +44,7 @@ class _ReplayHeader:
 	is_attempts: bool
 	is_limited_ammo: bool
 	is_limited_fuel: bool
+	is_multiplayer: bool
 	game_mode: int
 	chapter_name: str
 	battle_kill_streak: str
@@ -51,6 +52,8 @@ class _ReplayHeader:
 	game_version: int
 	#endregion
 	def __init__(self, data: bytes):
+		if len(data) < 1234: # ReplayHeader is a fixed 1234 byte struct
+			raise HTTPException(status.HTTP_425_TOO_EARLY, "Replay hasn't ended yet, or is not parseable for some reason")
 		fields = sorted(ReplayStructure, key = lambda f: f.value[0]) # Sort by index
 		offset = 0
 		for field in fields:
@@ -70,7 +73,7 @@ class _ReplayHeader:
 				value = data[offset] != 0
 			elif field_type in [ByteSizes.uint8, ByteSizes.uint16, ByteSizes.uint32, ByteSizes.uint64]:
 				value = int.from_bytes(data[offset:offset+size], "little")
-			elif field_type in [ByteSizes.int32]:
+			elif field_type is ByteSizes.int32:
 				value = int.from_bytes(data[offset:offset+size], "little", signed = True)
 			elif field_type is ByteSizes.padding:
 				offset += size
