@@ -14,7 +14,7 @@ from api.shared import limiter
 from utils.vehicleParser import Vehicle, shared
 from utils.vehicleParser.localization import Languages
 
-from .models import LocalizationModel
+from .models import LocalizationModel, UnitEconomyModel
 
 _logger = getLogger(__name__)
 _gamefiles_update_task: asyncio.Task[None] | None = None
@@ -104,6 +104,7 @@ async def localize_unit(
 
 @router.get(
 	"/{unit}/stats",
+	response_model = dict[str, JsonValue],
 	summary = "Get vehicle stat card data",
 	description = "Available fields vary by vehicle. An empty object means the vehicle has no stat card data.",
 	responses = {status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Vehicle data is still loading"}}
@@ -112,12 +113,13 @@ async def localize_unit(
 async def unit_stats(
 	request: faRequest,
 	unit: Annotated[str, Path(description = "The internal ID of the vehicle")],
-) -> dict[str, JsonValue]:
+):
 	return _unit_entry(unit, shared.VEHICLE_DATA).get("Shop") or {}
 
 
 @router.get(
 	"/{unit}/economy",
+	response_model = UnitEconomyModel,
 	summary = "Get vehicle economy data and battle ratings",
 	responses = {status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Vehicle data is still loading"}}
 )
@@ -125,5 +127,5 @@ async def unit_stats(
 async def unit_economy(
 	request: faRequest,
 	unit: Annotated[str, Path(description = "The internal ID of the vehicle")],
-) -> Vehicle._wpcost:
-	return Vehicle._wpcost.from_json(_unit_entry(unit, shared.WPCOST))
+):
+	return Vehicle._wpcost.from_json(_unit_entry(unit, shared.WPCOST)).to_json()
