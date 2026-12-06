@@ -2,7 +2,7 @@
 ThunderAPI is an API that interfaces with Gaijin's backend used by War Thunder, [warthunder.com](https://warthunder.com/), and the [Gaijin marketplace](https://trade.gaijin.net/).  
 It handles the authentication and token refreshing automatically, so the user only has to worry about a single ThunderAPI token.  
 > [!IMPORTANT]  
-> Due to unused token cleanup, tokens are cleared after 24 hours of inactivity, so tokens have to be used at least once per day, to be kept active.  
+> The service cleans up login records after 24 hours without authenticated activity. Use the token at least once per day to keep the record active.
 > This can be done by calling any endpoint requiring authentication, or by using the dedicated `/v1/refresh-token` endpoint.  
 > Refreshing is handled internally, so your existing ThunderAPI token remains valid afterward.  
 
@@ -46,32 +46,9 @@ Setup instructions can be found in the [Self-hosting](#self-hosting) section.
 - News and changelogs feed  
 - Vehicle lookup *(in development)*  
 
-## Privacy Policy  
-ThunderAPI stores some security-sensitive account data, including Gaijin session tokens, because they are required to interact with Gaijin's services.  
+## Privacy Policy
 
-> [!IMPORTANT]  
-> A ThunderAPI instance handles authentication credentials and session tokens on your behalf.  
-> Only use instances operated by someone you trust.  
-> Self-hosting is recommended if you do not want to provide account credentials to a third-party ThunderAPI operator.  
-
-> [!WARNING]  
-> ThunderAPI is a FOSS project, and anyone can modify or redistribute their own version.  
-> Third-party ThunderAPI instances may therefore run modified code and should only be used if you trust their operator.  
-
-Your password, however, is never stored. It is used temporarily for operations that require it and is immediately discarded afterward.  
-As a result, certain operations may require the user to re-enter their account password.  
-
-The following data is stored about the user:  
-- A hash of the randomly generated authentication token  
-- Email address  
-- Session token (needed for use on Gaijin's end), and its expiration date  
-- User token (needed for token refreshing)  
-- UID (the ID found at https://store.gaijin.net/user.php, needed for use on Gaijin's end)  
-- Request count (for statistics and for monitoring abuse)  
-- Last used time (used for automatic refreshing of the user's token)  
-- Creation timestamp (the time of creation of the user's entry)  
-
-The official ThunderAPI instance does not sell or share your personal data with third parties.  
+See the [privacy policy](PRIVACY.md) for what an instance stores, how to make a data request, and how operators can export or erase a login record.
 
 ## Self-hosting  
 ### Prerequisites  
