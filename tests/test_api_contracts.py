@@ -73,6 +73,7 @@ async def test_market_orders_filter_convert_and_report_cancel_failure(api_client
 		assert data["uidHint"] == "42"
 		if data["action"] == "cln_get_user_open_orders":
 			assert url == "https://market.invalid/web"
+			# This fixture covers JSON market replies. Binary BLK replies use the external decoder.
 			yield dumps(orders).encode()
 		else:
 			assert data["action"] == "cancel_order"

@@ -1,3 +1,4 @@
+from os import environ
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -6,7 +7,8 @@ from httpx import ASGITransport, AsyncClient
 
 
 def pytest_configure(config):
-	# Set runtime paths before importing any application modules.
+	# config chooses the tool paths and bind address at import time.
+	environ["DEBUG_MODE"] = "1"
 	import config as runtime
 
 	data_dir = TemporaryDirectory(prefix = "thunderapi-tests-")
@@ -25,6 +27,7 @@ async def _autostart_network(monkeypatch):
 	async def unexpected_request(*args, **kwargs):
 		raise AssertionError("Tests must stub upstream HTTP requests")
 
+	# aiohttp's request() and head() both call _request before opening a connection.
 	monkeypatch.setattr(network.ClientSession, "_request", unexpected_request)
 	await network.start()
 	try:
