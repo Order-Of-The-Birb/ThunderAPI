@@ -70,6 +70,7 @@ CHAPTER_MODES = {
 	"air_ground_conq": "conquest",
 	"base_dom": "operation",
 	"alt_dom": "alternate_history",
+	"air_naval_dom": "domination",
 }
 
 # Fallback: mission-name token -> conventional mode.
@@ -83,6 +84,7 @@ MISSION_MODES = {
 	"frontline": "frontline",
 	"ec":        "enduring_confrontation",
 	"air_dom":   "air_domination",
+	"ndom":		 "domination",
 }
 
 

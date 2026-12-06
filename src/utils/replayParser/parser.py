@@ -88,7 +88,7 @@ class _ReplayHeader:
 
 	@property
 	def difficulty(self) -> int:
-		"""Decoded difficulty (0 = Arcade, 5 = Realistic, 10 = Simulator)."""
+		"""Decoded difficulty (0 = arcade, 5 = realistic, 10 = simulator)."""
 		return self.difficulty_part_1 & 0x0F
 
 class ReplayParser:
