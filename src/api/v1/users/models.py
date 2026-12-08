@@ -167,6 +167,11 @@ class TerseReturnModel(BaseModel):
 	clanTag: str = Field(default = None, description = "Clan tag of the clan the user is in, if applicable. Includes border. Key doesn't exist if user is not in a clan", examples = ["┾PECK┿"], exclude_if = lambda x: x is None)
 	username: str
 
+class UserWishlistModel(BaseModel):
+	unit: str
+	comment: str
+	time: datetime
+
 USER_RANK: tuple[int] = (
 	0, 500, 1800, 5000, 11600, 23500, 42700, 71700, 113200, 170100,
 	245600, 322600, 401400, 482100, 564600, 648900, 735000, 822900, 912700, 1004300,
