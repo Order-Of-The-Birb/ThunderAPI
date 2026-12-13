@@ -70,8 +70,8 @@ _MACHINE_ID: str
 if not USERS_DB.MACHINE_ID.exists():
 	_logger.warning("No 'machine.id' file found, autogenerating a machine ID")
 	_MACHINE_ID = md5(urandom(16)).hexdigest()
+	USERS_DB.MACHINE_ID.touch(0o600)
 	USERS_DB.MACHINE_ID.write_text(_MACHINE_ID)
-	USERS_DB.MACHINE_ID.chmod(0o600)
 else:
 	_MACHINE_ID = USERS_DB.MACHINE_ID.read_text().strip()
 
