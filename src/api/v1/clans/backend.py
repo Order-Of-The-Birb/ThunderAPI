@@ -1,11 +1,11 @@
 import asyncio
-from aiohttp import ClientResponseError
 from datetime import UTC, datetime, time
 from logging import getLogger as _gL
 from re import IGNORECASE
 from re import search as re_search
 from typing import Any
 
+from aiohttp import ClientResponseError
 from bs4 import BeautifulSoup
 from fastapi import HTTPException, status
 
@@ -220,7 +220,7 @@ async def get_sqb_brackets() -> tuple[dict[str, datetime|float]]:
 			if e.status == 404:
 				# Announced forums shutdown
 				# See: https://warthunder.com/en/news/10366-the-war-thunder-forum-closure-en
-				raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not retrieve SQB brackets due to forum closure")
+				raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not retrieve SQB brackets due to forum closure") from e
 			raise
 
 		post = document.select_one("div.topic-body.crawler-post")
