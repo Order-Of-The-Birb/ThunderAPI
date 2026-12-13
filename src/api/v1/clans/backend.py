@@ -1,4 +1,5 @@
 import asyncio
+from aiohttp import ClientResponseError
 from datetime import UTC, datetime, time
 from logging import getLogger as _gL
 from re import IGNORECASE
@@ -208,14 +209,19 @@ SQB_BRACKET_CACHE_LOCK = asyncio.Lock()
 
 async def get_sqb_brackets() -> tuple[dict[str, datetime|float]]:
 	async def get_brackets():
-		async with Network.get(
-			"https://forum.warthunder.com/t/season-schedule-for-squadron-battles/4446",
-			Network.ReturnType.TEXT,
-			headers = {
-				"User-Agent": "Thunderapi/1.0"
-			}
-		) as resp:
-			document = BeautifulSoup(resp, "lxml")
+		try:
+			async with Network.get(
+				"https://forum.warthunder.com/t/season-schedule-for-squadron-battles/4446",
+				Network.ReturnType.TEXT,
+				timeout=30
+			) as resp:
+				document = BeautifulSoup(resp, "lxml")
+		except ClientResponseError as e:
+			if e.status == 404:
+				# Announced forums shutdown
+				# See: https://warthunder.com/en/news/10366-the-war-thunder-forum-closure-en
+				raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not retrieve SQB brackets due to forum closure")
+			raise
 
 		post = document.select_one("div.topic-body.crawler-post")
 		meta = post.select_one("span.crawler-post-infos>meta[itemprop = 'dateModified']")

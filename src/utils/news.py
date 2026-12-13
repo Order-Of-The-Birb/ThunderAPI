@@ -85,11 +85,19 @@ class NewsEntry:
 	@classmethod
 	async def from_forum(cls, id: int):
 		"""### Technical limitation: Only works on "Planned Battle Rating Changes" posts"""
-		async with Network.get(
-			f"https://forum.warthunder.com/t/{id}",
-			Network.ReturnType.TEXT
-		) as resp:
-			document = BeautifulSoup(resp, "lxml")
+		try:
+			async with Network.get(
+				f"https://forum.warthunder.com/t/{id}",
+				Network.ReturnType.TEXT,
+				timeout=10
+			) as resp:
+				document = BeautifulSoup(resp, "lxml")
+		except ClientResponseError as e:
+			if e.status == 404:
+				# Announced forums shutdown
+				# See: https://warthunder.com/en/news/10366-the-war-thunder-forum-closure-en
+				return
+			raise
 
 		post = document.select_one("div>div.topic-body")
 		# select first div, which is main post
@@ -173,6 +181,8 @@ class NewsEntry:
 
 _changelog_maintenance: bool = False
 _news_endpoint_down: bool = False
+_FORUM_COOLDOWN = 120
+_forum_down_until = 0
 class NewsManager:
 	@dataclass(slots = True)
 	class LastSentIDs:
@@ -420,28 +430,25 @@ class NewsManager:
 	#region Forum
 	async def fetchForumIDs(self) -> tuple[int, ...]:
 		"""Gets the latest "planned battle rating changes" post's ID"""
-		err: bool = False
-		while True:
-			try:
-				async with Network.get(
-					"https://forum.warthunder.com/tag/br-changes?order=created&ascending=false",
-					Network.ReturnType.TEXT
-				) as resp:
-					document = BeautifulSoup(resp, "lxml")
-					break
-			except ClientResponseError as e:
-				if e.status == 522: # Cloudflare connection timed out
-					if not err:
-						_logger.warning("Forum fetching failed due to Cloudflare error")
-						err = True
-					await asyncio.sleep(120) # Cloudflare recommended time
-					continue
-				elif e.status == 429:
-					await asyncio.sleep(10)
-					continue
-				raise
-		if err:
-			_logger.info("Forum URL reachable again")
+		global _forum_down_until
+		if _forum_down_until >= int(datetime.now(UTC).timestamp()):
+			return tuple()
+		try:
+			async with Network.get(
+				"https://forum.warthunder.com/tag/br-changes?order=created&ascending=false",
+				Network.ReturnType.TEXT,
+				timeout=10
+			) as resp:
+				document = BeautifulSoup(resp, "lxml")
+		except ClientResponseError as e:
+			if e.status == 404:
+				# Announced forums shutdown
+				# See: https://warthunder.com/en/news/10366-the-war-thunder-forum-closure-en
+				return tuple()
+			elif e.status == 522:
+				_forum_down_until = int(datetime.now(UTC).timestamp()) + _FORUM_COOLDOWN
+				return tuple()
+			raise
 
 		rows = document.select("tr.topic-list-item")
 
@@ -476,7 +483,11 @@ class NewsManager:
 			_logger.exception("An exception occurred during forum fetching")
 			return None
 	async def _get_new_forum(self) -> list[NewsEntry]: # WS: only the new ones
-		ids = await self.fetchForumIDs()
+		try:
+			ids = await self.fetchForumIDs()
+		except Exception:
+			_logger.exception("An exception occurred while fetching forum IDs")
+			return []
 		if not ids:
 			return []
 		if self._sentIDs.PLANNED_BR_CHANGES == 0:
@@ -494,6 +505,7 @@ class NewsManager:
 			self._sentIDs.PLANNED_BR_CHANGES = ids[0]
 			return []
 		entries = await asyncio.gather(*(NewsEntry.from_forum(i) for i in new))
+		entries = [entry for entry in entries if entry is not None]
 
 		self._sentIDs.PLANNED_BR_CHANGES = ids[0]
 		return entries

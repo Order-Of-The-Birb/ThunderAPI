@@ -85,9 +85,12 @@ async def request(method:str, url:str, return_type: ReturnType = ReturnType.JSON
 		return
 
 	sleep_duration = 1
+	timeout = int(kwargs.pop("timeout", "60"))
 	while True:
-		async with session.request(method, url, **kwargs) as resp:
+		async with session.request(method, url, timeout=timeout, **kwargs) as resp:
 			if sleep_duration >= 32:
+				if resp.status == 429:
+					return
 				yield await handle_response(resp = resp, convert = return_type)
 				return
 			elif resp.status == 429:
