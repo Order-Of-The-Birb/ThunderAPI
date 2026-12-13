@@ -12,10 +12,10 @@ router = APIRouter(
 @router.get(
 	"/privacy",
 	description = "Redirects to the privacy policy",
-	status_code = status.HTTP_301_MOVED_PERMANENTLY
+	status_code = status.HTTP_307_TEMPORARY_REDIRECT
 )
 def privacy_policy():
-	return RedirectResponse(PRIVACY_POLICY_URL, status.HTTP_301_MOVED_PERMANENTLY)
+	return RedirectResponse(PRIVACY_POLICY_URL, status.HTTP_307_TEMPORARY_REDIRECT)
 
 @router.get(
 	"/github",

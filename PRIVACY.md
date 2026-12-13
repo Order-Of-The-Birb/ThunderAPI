@@ -1,7 +1,7 @@
 # ThunderAPI privacy policy
 
 ThunderAPI is an unofficial service that passes requests to Gaijin on your behalf.
-The operator of **thunderapi.mahoyoshino.hu** is the controller for the official instance. Use the operator's contact email in its [API documentation](https://thunderapi.mahoyoshino.hu/docs) for privacy requests. If no address is listed, ask the project contact, [Maho Yoshino](mailto:mahoyoshino@proton.me), how to reach the operator before sending account details.
+The operator of **thunderapi.mahoyoshino.hu** is the data controller for the official instance. For privacy requests, contact **Maho Yoshino** at [thunderapi-support@mahoyoshino.hu](mailto:thunderapi-support@mahoyoshino.hu), as listed in the [official API documentation](https://thunderapi.mahoyoshino.hu/docs).
 
 Independent instances have their own controllers, privacy contacts and hosting arrangements. Check the privacy policy linked from the API documentation on the instance you use.
 
@@ -19,19 +19,26 @@ ThunderAPI sends the email, password, an instance identifier, and any required v
 User passwords and verification codes are handled in memory during sign-in and may be held while a two-factor challenge is pending.
 Token refresh sends the Gaijin refresh token. Authenticated requests send the relevant Gaijin session token, the account ID where required, and the inputs needed for the requested operation. [Gaijin privacy policy](https://legal.gaijin.net/en/privacypolicy)
 
-ThunderAPI also receives player data from Gaijin when callers request player profiles, squadron details, or replays. The API can return account identifiers, display names, memberships and match results about players who have never used ThunderAPI. When Gaijin supplies a squadron applicant's IP address, ThunderAPI uses a local database to look up the approximate city, country and UTC offset and can return these to the caller. Replay results may be cached in memory. The account database tool covers login records only.
+## Player and squadron data
+
+ThunderAPI receives player data from Gaijin when callers request player profiles, squadron details or replays. The API can return account identifiers, display names, memberships and match results about players who have never used ThunderAPI. Replay results may be cached in memory. The account database tool covers login records only.
+
+When Gaijin supplies a squadron applicant's IP address, ThunderAPI looks it up in a local geolocation database. The API can return an approximate city, country code and UTC offset in place of the IP address. Squadron tools can use this information to estimate local times and plan battles or other group activities. These estimates can be inaccurate.
 
 ## Retention and safeguards
 
 Login records are eligible for automatic deletion after 24 hours without authenticated activity. The application checks at startup and on its scheduled refresh cycle every 10 minutes while running. Records can be removed earlier when the Gaijin session expires. A signed-in user can remove their current login record with `DELETE /v1/remove`.
 
-The official operator stores the login database on its own hardware and keeps no database backups. The operator reports that production logs exclude login email addresses and are kept short term. HTTP access logs can contain client IP addresses, timestamps, request paths, query strings and response codes. ThunderAPI also uses client IP addresses for rate limiting. The bundled file logger is configured for daily rotation with up to five old files.
+The official operator hosts the login database on its own hardware and keeps no database backups. ThunderAPI uses client IP addresses for rate limiting. HTTP access logs can contain client IP addresses, timestamps, request paths, query strings and response codes.
+
+- **Application logs.** The operator reports that local production logs exclude login email addresses. The bundled file logger rotates daily and is configured to keep up to five old files.
+- **Cloudflare access logs.** The operator retains these logs for 30 days. Cloudflare describes its own logging and retention in its [privacy policy](https://www.cloudflare.com/privacypolicy/).
 
 ## Lawful bases and international transfers
 
-The official operator relies on legitimate interests under GDPR Article 6(1)(f) to authenticate accounts, rate-limit requests and prevent abuse. The operator still needs to specify the basis for returning other players' data, including squadron applicant locations. [GDPR Articles 6, 13 and 14](https://eur-lex.europa.eu/eli/reg/2016/679/)
+The official operator relies on legitimate interests under [GDPR Article 6(1)(f)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) to authenticate accounts, rate-limit requests and prevent abuse. The operator has yet to confirm the lawful basis for returning other players' data, including squadron applicant locations.
 
-The official operator keeps its database on its own infrastructure. The public documentation at the official hostname is served through Cloudflare, and ThunderAPI sends sign-in and game requests to Gaijin as described above. The operator still needs to confirm which requests pass through the proxy, how long it keeps logs and which international transfers and safeguards apply. [Official API](https://thunderapi.mahoyoshino.hu/docs) · [Gaijin privacy policy](https://legal.gaijin.net/en/privacypolicy)
+All requests to the official instance, including sign-in and API traffic, pass through [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/). Cloudflare terminates TLS at its edge and forwards requests to the operator's server. As a processor, Cloudflare may process request data outside the European Economic Area. Its [Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/) provides for EU Standard Contractual Clauses where applicable to restricted transfers. ThunderAPI also sends sign-in and game requests to Gaijin as described above.
 
 ## Your rights
 
@@ -42,10 +49,18 @@ You can also lodge a complaint with a competent data protection authority. [GDPR
 
 ## Operator procedure
 
+Run the commands from the project directory with Python's standard library. Replace `DB_PATH` with the existing SQLite database used by the instance handling the request. Verify the live deployment's configuration and mounts first, especially if you also have a development database.
+
+| Where you run the command | Default `DB_PATH` |
+| --- | --- |
+| Host using the supplied Compose file | `./data/users.db` in the deployed project |
+| One-off Compose container with the same volume | `/data/users.db` |
+| Direct Python deployment with debug mode off | `/data/users.db` |
+| Direct Python deployment with `DEBUG_MODE=1` | `./data/users.db` in the project |
+
 1. Verify the request and account control before disclosing, changing, or erasing data. If identity is in reasonable doubt, request only the information needed to confirm it. Record the request, decision, and any applicable restriction in a restricted request register.
-2. For a database export, use `python src/manage_user_data.py export --db data/users.db` from the project directory. Enter the exact stored email at the prompt. The command writes JSON to standard output with the stored timestamps in Unix seconds. It omits bearer-token hashes, Gaijin tokens, and encryption keys. Store and deliver the export securely.
-3. To erase a record, stop every ThunderAPI process using the database and run `python src/manage_user_data.py delete --db data/users.db`. The command reports the number of deleted records, and repeating it after removal returns zero. Keep the service stopped until deletion commits so an in-flight login cannot restore the row. Restart when the operation is complete.
+2. To export a record, run `python src/manage_user_data.py export --db DB_PATH` and enter the exact stored email at the prompt. The JSON output contains `count` and `entries`. A count of zero means no record matched. Timestamps use Unix seconds. The request count and last activity reflect the last database write and may omit recent requests. The export excludes bearer-token hashes, Gaijin tokens and encryption keys. Store and deliver it securely.
+3. To erase a record, stop every ThunderAPI process using the database and run `python src/manage_user_data.py delete --db DB_PATH`. Enter the verified email at the prompt. The command reports the number of deleted records, and repeating it after removal returns zero. Keep the service stopped until deletion commits so an in-flight login cannot restore the row. Restart when the operation is complete.
 4. For wider access, erasure, or restriction requests, review relevant logs, provider data, caches, and backups separately. Document any applicable retention exception and prevent erasures from being reversed on restore. For correction or objection, assess the request and explain what action was taken. Take care to preserve information relating to other people.
 
-Both commands target a pre-existing SQLite file and work with the standard library. On a Docker deployment, the same checkout can run the commands on the host against the mounted `data/users.db`, or use a one-off service container and the path `/data/users.db`.
-For your own deployment, set `CONTACT_NAME` and `CONTACT_EMAIL` in `.env` to publish the controller's name and privacy contact in the API documentation. Set `PRIVACY_POLICY_URL` to your deployment's notice. Document your purposes, lawful bases, providers, transfers, and log and backup retention. Restrict access to logs, exports, backups and encryption keys.
+For your own deployment, set `CONTACT_NAME` and `CONTACT_EMAIL` to publish the controller's name and privacy contact in the API documentation. Set `PRIVACY_POLICY_URL` to your deployment's notice. Compose loads these settings from `.env`. For a direct Python launch, set them in the process environment. Document your purposes, lawful bases, providers, transfers, and log and backup retention. Restrict access to logs, exports, backups and encryption keys.

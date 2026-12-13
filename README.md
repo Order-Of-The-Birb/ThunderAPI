@@ -48,6 +48,12 @@ Setup instructions can be found in the [Self-hosting](#self-hosting) section.
 
 ## Privacy Policy
 
+> [!IMPORTANT]
+> When you sign in, the ThunderAPI instance receives your Gaijin email, password and any verification code. It also handles your session and refresh tokens. Only sign in through an operator you trust.
+
+> [!WARNING]
+> Anyone can modify ThunderAPI and run their own instance. A third-party server may run different code from this repository. [Self-host ThunderAPI](#self-hosting) if you want to keep your credentials under your own control.
+
 See the [privacy policy](PRIVACY.md) for what an instance stores, how to make a data request, and how operators can export or erase a login record.
 
 ## Self-hosting  

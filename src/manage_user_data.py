@@ -33,7 +33,7 @@ def main() -> None:
 					""",
 					(email,)
 				).fetchall()
-				result = {"entries": [dict(row) for row in rows]}
+				result = {"count": len(rows), "entries": [dict(row) for row in rows]}
 			else:
 				with connection:
 					connection.execute("PRAGMA secure_delete = ON")

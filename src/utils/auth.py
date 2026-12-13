@@ -87,6 +87,16 @@ class _Pending2FA:
 _PENDING_2FA: dict[str, _Pending2FA] = {}
 _login_locks: WeakValueDictionary[str, Lock] = WeakValueDictionary()
 
+def _log_refresh_failure(account: str, error: object) -> None:
+	# Upstream error text can contain account data. Log only fixed categories.
+	if error == "Wrong token":
+		reason = "wrong token"
+	elif not isinstance(error, str) or not error:
+		reason = "missing or invalid error message"
+	else:
+		reason = "other login error"
+	_logger.debug("Gaijin rejected the %s token refresh (%s)", account, reason)
+
 @dataclass(slots = True, frozen = True)
 class LoginEntry:
 	jwt: str
@@ -182,6 +192,7 @@ class UserAuth:
 					content = await Network.handle_response(r, Network.ReturnType.JSON)
 
 			if content.get("status") == "LOGINERROR":
+				_log_refresh_failure("user", content.get("error"))
 				if content.get("error") == "Wrong token":
 					self.expires = datetime.now(UTC)
 					return
@@ -523,6 +534,7 @@ class ServerAuth:
 			content = r
 
 		if content.get("status") == "LOGINERROR":
+			_log_refresh_failure("server", content.get("error"))
 			if content.get("error") == "Wrong token":
 				return await self.__login()
 			raise AuthenticationError(status.HTTP_400_BAD_REQUEST, "Gaijin token refresh failed")
