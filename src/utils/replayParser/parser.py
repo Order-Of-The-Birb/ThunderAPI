@@ -13,11 +13,7 @@ from utils.replayParser.const import ReplayStructure
 class _ReplayHeader:
 	#region header fields
 	header: int
-	header: int
 	magic: int
-	level_path: str
-	mission_file: str
-	mission_name: str
 	level_path: str
 	mission_file: str
 	mission_name: str
