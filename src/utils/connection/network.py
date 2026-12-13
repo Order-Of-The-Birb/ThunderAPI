@@ -33,26 +33,26 @@ _RESP_PROVIDER: Callable[[Any], Awaitable[Any]] | None = None
 
 #region POST
 @overload
-def post(url:str, return_type: Literal[ReturnType.JSON] = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs: Any) -> AbstractAsyncContextManager[dict[str, Any]]: ...
+def post(url:str, return_type: Literal[ReturnType.JSON] = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs: Any) -> AbstractAsyncContextManager[dict[str, Any]]: ...
 @overload
-def post(url:str, return_type: Literal[ReturnType.TEXT], /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs: Any) -> AbstractAsyncContextManager[str]: ...
+def post(url:str, return_type: Literal[ReturnType.TEXT], /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs: Any) -> AbstractAsyncContextManager[str]: ...
 @overload
-def post(url:str, return_type: Literal[ReturnType.BIN], /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs: Any) -> AbstractAsyncContextManager[bytes]: ...
+def post(url:str, return_type: Literal[ReturnType.BIN], /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs: Any) -> AbstractAsyncContextManager[bytes]: ...
 @asynccontextmanager
-async def post(url:str, return_type: ReturnType = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs):
-	async with request("POST", url, return_type, resp_state = resp_state, session = session, **kwargs) as resp:
+async def post(url:str, return_type: ReturnType = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs):
+	async with request("POST", url, return_type, resp_state = resp_state, session = session, no_retry=no_retry, **kwargs) as resp:
 		yield resp
 #endregion
 #region GET
 @overload
-def get(url:str, return_type: Literal[ReturnType.JSON] = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs: Any) -> AbstractAsyncContextManager[dict[str, Any]]: ...
+def get(url:str, return_type: Literal[ReturnType.JSON] = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs: Any) -> AbstractAsyncContextManager[dict[str, Any]]: ...
 @overload
-def get(url:str, return_type: Literal[ReturnType.TEXT], /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs: Any) -> AbstractAsyncContextManager[str]: ...
+def get(url:str, return_type: Literal[ReturnType.TEXT], /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs: Any) -> AbstractAsyncContextManager[str]: ...
 @overload
-def get(url:str, return_type: Literal[ReturnType.BIN], /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs: Any) -> AbstractAsyncContextManager[bytes]: ...
+def get(url:str, return_type: Literal[ReturnType.BIN], /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs: Any) -> AbstractAsyncContextManager[bytes]: ...
 @asynccontextmanager
-async def get(url:str, return_type: ReturnType = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs):
-	async with request("GET", url, return_type, resp_state = resp_state, session = session, **kwargs) as resp:
+async def get(url:str, return_type: ReturnType = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs):
+	async with request("GET", url, return_type, resp_state = resp_state, session = session, no_retry=no_retry, **kwargs) as resp:
 		yield resp
 #endregion
 #region HEAD
@@ -67,20 +67,20 @@ async def head(url:str, /, *, resp_state: str | None = None, session: ClientSess
 
 #region Request
 @overload
-def request(method: str, url:str, return_type: Literal[ReturnType.JSON] = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs: Any) -> AbstractAsyncContextManager[dict[str, Any]]: ...
+def request(method: str, url:str, return_type: Literal[ReturnType.JSON] = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs: Any) -> AbstractAsyncContextManager[dict[str, Any]]: ...
 @overload
-def request(method: str, url:str, return_type: Literal[ReturnType.TEXT], /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs: Any) -> AbstractAsyncContextManager[str]: ...
+def request(method: str, url:str, return_type: Literal[ReturnType.TEXT], /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs: Any) -> AbstractAsyncContextManager[str]: ...
 @overload
-def request(method: str, url:str, return_type: Literal[ReturnType.BIN], /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs: Any) -> AbstractAsyncContextManager[bytes]: ...
+def request(method: str, url:str, return_type: Literal[ReturnType.BIN], /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs: Any) -> AbstractAsyncContextManager[bytes]: ...
 @asynccontextmanager
-async def request(method:str, url:str, return_type: ReturnType = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, **kwargs):
+async def request(method:str, url:str, return_type: ReturnType = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs):
 	if _RESP_PROVIDER is not None:
 		yield await _RESP_PROVIDER(resp_state)
 		return
 
 	if session is None:
 		async with operation() as session:
-			async with request(method, url, return_type, resp_state=resp_state, session=session, **kwargs) as resp:
+			async with request(method, url, return_type, resp_state=resp_state, session=session, no_retry=no_retry, **kwargs) as resp:
 				yield resp
 		return
 
@@ -88,9 +88,7 @@ async def request(method:str, url:str, return_type: ReturnType = ReturnType.JSON
 	timeout = int(kwargs.pop("timeout", "60"))
 	while True:
 		async with session.request(method, url, timeout=timeout, **kwargs) as resp:
-			if sleep_duration >= 32:
-				if resp.status == 429:
-					return
+			if sleep_duration >= 32 or no_retry:
 				yield await handle_response(resp = resp, convert = return_type)
 				return
 			elif resp.status == 429:

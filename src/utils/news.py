@@ -89,7 +89,8 @@ class NewsEntry:
 			async with Network.get(
 				f"https://forum.warthunder.com/t/{id}",
 				Network.ReturnType.TEXT,
-				timeout=10
+				timeout=10,
+				no_retry=True
 			) as resp:
 				document = BeautifulSoup(resp, "lxml")
 		except ClientResponseError as e:
@@ -437,7 +438,8 @@ class NewsManager:
 			async with Network.get(
 				"https://forum.warthunder.com/tag/br-changes?order=created&ascending=false",
 				Network.ReturnType.TEXT,
-				timeout=10
+				timeout=10,
+				no_retry=True
 			) as resp:
 				document = BeautifulSoup(resp, "lxml")
 		except ClientResponseError as e:
