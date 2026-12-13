@@ -70,8 +70,10 @@ CHAPTER_MODES = {
 	"air_ground_conq": "conquest",
 	"base_dom": "operation",
 	"alt_dom": "alternate_history",
+	"air_dom": "domination",
 	"air_naval_dom": "domination",
 	"air_naval_conq": "conquest",
+	"air_naval_bttl": "battle",
 }
 
 # Fallback: mission-name token -> conventional mode.
@@ -87,6 +89,10 @@ MISSION_MODES = {
 	"air_dom":   "domination",
 	"ndom":		 "domination",
 	"nconq": 	 "conquest",
+	"nbttl":	 "battle",
+	"ad":		 "domination",
+	"adn":		 "domination",
+	"adto":		 "domination",
 }
 
 
@@ -99,18 +105,14 @@ def battle_mode_name(chapter_name: str, mission_name: str) -> str:
 		return mode
 	mission = mission_name.lower()
 	for token in sorted(MISSION_MODES, key = len, reverse = True):
-		if f"_{token}" in mission or f"{token}_" in mission:
+		if mission.endswith(f"_{token}") or f"_{token}_" in mission:
 			return MISSION_MODES[token]
 	_logger.warning(f"Unknown battle mode values given: \n\t{chapter_name =}\n\t{mission_name =}")
 	return "unknown"
 
 def game_type_name(value: int) -> str:
-	# game_type is a bitmask. Observed so far:
-	#   bit 22 (0x400000) set                  => random battles
-	#   bit 22 clear, bit 23 (0x800000) set    => squadron battles
-	if value & 0x400000:
-		return "random_battles"
-	if value & 0x800000:
-		return "squadron_battles"
-	_logger.warning(f"Unknown game type value given: {value:X}")
+	# The header's game_type is a mission-settings bitmask, not a
+	# matchmaking-queue indicator: 0x400000 is gt_use_orders and
+	# 0x800000 is gt_auto_spawn. It can't distinguish the queue, so
+	# return unknown until a verified matchmaking field is available.
 	return "unknown"

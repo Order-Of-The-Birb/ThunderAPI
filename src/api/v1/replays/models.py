@@ -127,7 +127,7 @@ class MatchModel(BaseModel):
 	mode: str = Field(description = "Conventional game mode derived from the battle type, such as `domination` or `conquest`", examples = ["domination", "conquest", "battle"])
 	gameVersion: int = Field(description = "Client game version as a 64-bit integer")
 	weather: str = Field(description = "Weather condition string of the match")
-	gameTypeName: str = Field(description = "Battle kind derived from the gameType bitmask, such as `random_battles` or `squadron_battles`")
+	gameTypeName: str = Field(description = "Matchmaking queue of the battle; currently `unknown` because the header bitmask describes mission settings, not the queue")
 	killLimit: int = Field(description = "Kill limit of the match")
 	scoreLimit: int = Field(description = "Score limit of the match")
 	timeLimit: int = Field(description = "Time limit of the match in seconds")
