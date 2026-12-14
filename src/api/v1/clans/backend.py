@@ -323,14 +323,13 @@ async def sanitizeApplicants(applicants:dict|list|None):
 	async def _ip_to_geo(x: str) -> dict[str, Any] | None:
 		try:
 			geo = await asyncio.to_thread(lookup_city, x)
-			if geo is None:
+			if geo is None or not geo.location.time_zone or not geo.country.iso_code:
 				return None
 
-			return {
-				"offset": await asyncio.to_thread(lookup_utc_offset, geo.location.time_zone),
-				"city": geo.city.name,
-				"country": geo.country.iso_code
-			}
+			offset = await asyncio.to_thread(lookup_utc_offset, geo.location.time_zone)
+			if offset is None:
+				return None
+			return {"offset": offset, "country": geo.country.iso_code}
 		except Exception:
 			return None
 

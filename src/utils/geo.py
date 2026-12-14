@@ -1,6 +1,6 @@
 """Library code for geolocation"""
 from asyncio import sleep, to_thread
-from datetime import UTC, datetime
+from datetime import datetime
 from logging import getLogger
 from os import replace as file_replace
 from threading import Lock
@@ -29,12 +29,11 @@ def lookup_city(ip: str) -> City | None:
 			return _reader.city(ip)
 		except AddressNotFoundError:
 			return None
-def lookup_utc_offset(zone: str) -> int | None:
-	"""Converts an IANA spec timezone into an UTC offset"""
+def lookup_utc_offset(zone: str) -> float | None:
+	"""Return the current UTC offset for an IANA time zone in hours."""
 	try:
-		rn = datetime.now(UTC)
-		utcdiff = ZoneInfo(zone).utcoffset(rn)
-		return utcdiff.total_seconds() // (60*60)
+		utcdiff = datetime.now(ZoneInfo(zone)).utcoffset()
+		return utcdiff.total_seconds() / 3600 if utcdiff is not None else None
 	except Exception:
 		return None
 

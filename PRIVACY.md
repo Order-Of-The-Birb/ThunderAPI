@@ -23,7 +23,9 @@ Token refresh sends the Gaijin refresh token. Authenticated requests send the re
 
 ThunderAPI receives player data from Gaijin when callers request player profiles, squadron details or replays. The API can return account identifiers, display names, memberships and match results about players who have never used ThunderAPI. Replay results may be cached in memory. The account database tool covers login records only.
 
-When Gaijin supplies a squadron applicant's IP address, ThunderAPI looks it up in a local geolocation database. The API can return an approximate city, country code and UTC offset in place of the IP address. Squadron tools can use this information to estimate local times and plan battles or other group activities. These estimates can be inaccurate.
+When Gaijin supplies a squadron applicant's IP address, ThunderAPI uses a local database to estimate the applicant's country code and current UTC offset. Squadron tools can use these estimates to plan battles and other group activities. A VPN can cause both estimates to reflect the VPN server's location. The API omits the IP address and city from applicant responses. If the lookup is incomplete, the API returns no location estimate.
+
+Both the squadron details and applicant list can include these estimates. When an instance uses a server account, callers can receive applicant information available to that account without signing in to ThunderAPI.
 
 ## Retention and safeguards
 
@@ -32,11 +34,11 @@ Login records are eligible for automatic deletion after 24 hours without authent
 The official operator hosts the login database on its own hardware and keeps no database backups. ThunderAPI uses client IP addresses for rate limiting. HTTP access logs can contain client IP addresses, timestamps, request paths, query strings and response codes.
 
 - **Application logs.** The operator reports that local production logs exclude login email addresses. The bundled file logger rotates daily and is configured to keep up to five old files.
-- **Cloudflare access logs.** The operator retains these logs for 30 days. Cloudflare describes its own logging and retention in its [privacy policy](https://www.cloudflare.com/privacypolicy/).
+- **Cloudflare traffic analytics.** Cloudflare retains aggregate traffic statistics and displays them in the operator's dashboard. The operator has not enabled raw access log exports. Cloudflare describes its logging and retention in its [privacy policy](https://www.cloudflare.com/privacypolicy/).
 
 ## Lawful bases and international transfers
 
-The official operator relies on legitimate interests under [GDPR Article 6(1)(f)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) to authenticate accounts, rate-limit requests and prevent abuse. The operator has yet to confirm the lawful basis for returning other players' data, including squadron applicant locations.
+The official operator relies on legitimate interests under [GDPR Article 6(1)(f)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) to authenticate accounts, rate-limit requests and prevent abuse.
 
 All requests to the official instance, including sign-in and API traffic, pass through [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/). Cloudflare terminates TLS at its edge and forwards requests to the operator's server. As a processor, Cloudflare may process request data outside the European Economic Area. Its [Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/) provides for EU Standard Contractual Clauses where applicable to restricted transfers. ThunderAPI also sends sign-in and game requests to Gaijin as described above.
 
