@@ -320,16 +320,16 @@ async def sanitizeApplicants(applicants:dict|list|None):
 	if isinstance(applicants, dict):
 		applicants = [applicants,]
 
-	async def _ip_to_geo(x: str) -> dict[str, Any] | None:
+	async def _ip_to_geo(x: str) -> dict[str, float] | None:
 		try:
 			geo = await asyncio.to_thread(lookup_city, x)
-			if geo is None or not geo.location.time_zone or not geo.country.iso_code:
+			if geo is None or not geo.location.time_zone:
 				return None
 
 			offset = await asyncio.to_thread(lookup_utc_offset, geo.location.time_zone)
 			if offset is None:
 				return None
-			return {"offset": offset, "country": geo.country.iso_code}
+			return {"offset": offset}
 		except Exception:
 			return None
 

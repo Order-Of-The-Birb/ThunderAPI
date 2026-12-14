@@ -23,9 +23,9 @@ Token refresh sends the Gaijin refresh token. Authenticated requests send the re
 
 ThunderAPI receives player data from Gaijin when callers request player profiles, squadron details or replays. The API can return account identifiers, display names, memberships and match results about players who have never used ThunderAPI. Replay results may be cached in memory. The account database tool covers login records only.
 
-When Gaijin supplies a squadron applicant's IP address, ThunderAPI uses a local database to estimate the applicant's country code and current UTC offset. Squadron tools can use these estimates to plan battles and other group activities. A VPN can cause both estimates to reflect the VPN server's location. The API omits the IP address and city from applicant responses. If the lookup is incomplete, the API returns no location estimate.
+When Gaijin supplies a squadron applicant's IP address, ThunderAPI uses a local database to estimate the applicant's current UTC offset. A VPN can cause the estimate to reflect the VPN server's time zone. The `geo` field contains only the offset in hours and is `null` if the lookup fails. Applicant responses omit the IP address, city and country.
 
-Both the squadron details and applicant list can include these estimates. When an instance uses a server account, callers can receive applicant information available to that account without signing in to ThunderAPI.
+Both the squadron details and the applicant list can include this estimate. If Gaijin makes applicant information available to an instance's server account, anyone can retrieve that information, including the estimated offset, through either route without signing in to ThunderAPI.
 
 ## Retention and safeguards
 
@@ -39,6 +39,10 @@ The official operator hosts the login database on its own hardware and keeps no 
 ## Lawful bases and international transfers
 
 The official operator relies on legitimate interests under [GDPR Article 6(1)(f)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) to authenticate accounts, rate-limit requests and prevent abuse.
+
+The official operator also relies on legitimate interests under Article 6(1)(f) to return requested player profiles, squadron memberships and replay results. These help callers identify players, check squadron rosters and review matches. The same basis applies to deriving and sharing applicants' UTC offsets from the IP addresses Gaijin supplies. Squadron tools can use these offsets to plan battles and other group activities across time zones.
+
+The operator weighed these interests against players' privacy and reasonable expectations. Applicants can expect squadron administrators to see their applications, but the server account can make applicant information available to a wider audience. ThunderAPI rate-limits requests and limits location information to the current UTC offset, which is enough to compare local times.
 
 All requests to the official instance, including sign-in and API traffic, pass through [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/). Cloudflare terminates TLS at its edge and forwards requests to the operator's server. As a processor, Cloudflare may process request data outside the European Economic Area. Its [Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/) provides for EU Standard Contractual Clauses where applicable to restricted transfers. ThunderAPI also sends sign-in and game requests to Gaijin as described above.
 
