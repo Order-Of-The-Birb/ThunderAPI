@@ -40,11 +40,9 @@ class ApplicantModel(BaseModel):
 	nickname: str
 	timestamp: int
 	comment: str
-	class GeolocationDataModel(BaseModel):
-		offset: float = Field(description = "Current UTC offset in hours, including fractional hours.")
-	geo: GeolocationDataModel | None = Field(
+	offset: int | None = Field(
 		default = None,
-		description = "Approximate UTC offset for scheduling. A VPN can affect the estimate."
+		description = "Estimated UTC offset in hours, rounded down to the nearest whole hour. A VPN can affect the estimate."
 	)
 
 class MemberModel(BaseModel):

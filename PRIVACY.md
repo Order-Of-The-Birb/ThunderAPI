@@ -23,7 +23,7 @@ Token refresh sends the Gaijin refresh token. Authenticated requests send the re
 
 ThunderAPI receives player data from Gaijin when callers request player profiles, squadron details or replays. The API can return account identifiers, display names, memberships and match results about players who have never used ThunderAPI. Replay results may be cached in memory. The account database tool covers login records only.
 
-When Gaijin supplies a squadron applicant's IP address, ThunderAPI uses a local database to estimate the applicant's current UTC offset. A VPN can cause the estimate to reflect the VPN server's time zone. The `geo` field contains only the offset in hours and is `null` if the lookup fails. Applicant responses omit the IP address, city and country.
+When Gaijin supplies a squadron applicant's IP address, ThunderAPI uses a local database to estimate the applicant's current UTC offset. A VPN can cause the estimate to reflect the VPN server's time zone. The `offset` field gives the UTC offset rounded down to whole hours (for example, UTC-03:30 becomes `-4`). It is `null` if the lookup fails. Applicant responses omit the IP address, city and country.
 
 Both the squadron details and the applicant list can include this estimate. If Gaijin makes applicant information available to an instance's server account, anyone can retrieve that information, including the estimated offset, through either route without signing in to ThunderAPI.
 

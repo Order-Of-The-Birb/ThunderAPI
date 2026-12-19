@@ -5,6 +5,8 @@ from json import dumps
 from pathlib import Path
 from sqlite3 import Error, Row, connect
 
+from db_schema import dbSchema
+
 
 def main() -> None:
 	parser = ArgumentParser(description = "Export or erase a login record from a ThunderAPI database.")
@@ -19,6 +21,7 @@ def main() -> None:
 	if not email:
 		parser.error("An account email is required.")
 
+	t = dbSchema.tokens
 	mode = "ro" if args.action == "export" else "rw"
 	try:
 		database = f"{args.db.resolve(strict = True).as_uri()}?mode={mode}"
@@ -26,10 +29,10 @@ def main() -> None:
 			if args.action == "export":
 				connection.row_factory = Row
 				rows = connection.execute(
-					"""
-					SELECT email, uidHint, requests_count, last_used, created_at, jwt_expires
-					FROM tokens
-					WHERE email = ?
+					f"""
+					SELECT {t.EMAIL}, {t.UID}, {t.REQUESTS_CNT}, {t.LAST_USED}, {t.CREATED}, {t.EXPIRES}
+					FROM {t.t()}
+					WHERE {t.EMAIL} = ?
 					""",
 					(email,)
 				).fetchall()
@@ -37,7 +40,7 @@ def main() -> None:
 			else:
 				with connection:
 					connection.execute("PRAGMA secure_delete = ON")
-					deleted = connection.execute("DELETE FROM tokens WHERE email = ?", (email,)).rowcount
+					deleted = connection.execute(f"DELETE FROM {t.t()} WHERE {t.EMAIL} = ?", (email,)).rowcount
 				result = {"deleted": deleted}
 	except (Error, OSError) as error:
 		parser.exit(1, f"Database operation failed: {error}\n")

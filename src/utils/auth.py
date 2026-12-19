@@ -17,13 +17,11 @@ from asyncio.subprocess import PIPE
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from enum import StrEnum
 from hashlib import md5, sha256
 from logging import getLogger
 from os import getenv, urandom
 from re import sub as re_sub
 from secrets import compare_digest, token_urlsafe
-from typing import ClassVar
 from weakref import WeakValueDictionary
 
 from aiohttp import ClientConnectionError, ClientResponseError
@@ -36,34 +34,12 @@ from fastapi import HTTPException, status
 
 import utils.connection.network as Network
 from config import USERS_DB
+from db_schema import dbSchema
 from utils.helper import AuthenticationError, dtToTimestamp
 
 _logger = getLogger(__name__)
 
 #region User Tokens Cache and refresh
-class dbSchema:
-	class _table(StrEnum):
-		__table__: ClassVar[str]
-
-		@classmethod
-		def t(cls) -> str:
-			return cls.__table__
-		@classmethod
-		def q(cls, column: "dbSchema._table") -> str:
-			return f"{cls.__table__}.{column.value}"
-	class tokens(_table):
-		__table__ = "tokens"
-
-		HASH = "hash_token"
-		EMAIL = "email"
-		JWT = "jwt"
-		EXPIRES = "jwt_expires"
-		USER_TOKEN = "token"
-		UID = "uidHint"
-		REQUESTS_CNT = "requests_count"
-		LAST_USED = "last_used"
-		CREATED = "created_at"
-
 scheduler = AsyncIOScheduler()
 
 _MACHINE_ID: str
