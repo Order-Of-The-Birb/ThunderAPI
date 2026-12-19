@@ -272,19 +272,28 @@ class Vehicle:
 	class _wpcost:
 		@dataclass(frozen = True, slots = True)
 		class _GamemodesSplit:
-			arcade: float
-			realistic: float
-			simulator: float|None = None
-			realistic_ground: float|None = None
-			simulator_ground: float|None = None
+			arcade: float | None
+			realistic: float | None
+			simulator: float | None = None
+			realistic_ground: float | None = None
+			simulator_ground: float | None = None
+
 			@classmethod
-			def from_json(cls, data:dict[str, Any], base:str):
+			def from_json(cls, data: dict[str, Any], base: str):
+				def read_mode(suffix: str) -> float | None:
+					value = data.get(f"{base}{suffix}")
+					if value is None:
+						return None
+					if base == "economicRank":
+						return round(float(value) / 3 + 1, 1)
+					return float(value)
+
 				return cls(
-					float(data[f"{base}Arcade"]),
-					float(data[f"{base}Historical"]),
-					float(data[f"{base}Simulation"]) if f"{base}Simulation" in data else None,
-					float(data[f"{base}TankHistorical"]) if f"{base}TankHistorical" in data else None,
-					float(data[f"{base}TankSimulation"]) if f"{base}TankSimulation" in data else None
+					read_mode("Arcade"),
+					read_mode("Historical"),
+					read_mode("Simulation"),
+					read_mode("TankHistorical"),
+					read_mode("TankSimulation")
 				)
 		price: int
 		requiredRP: int
@@ -313,7 +322,7 @@ class Vehicle:
 		crewCount: int | None
 		givesNationBonus: bool
 		has_customizable_weapons:bool
-		turretSpeed: tuple[int, int] | None
+		turretSpeed: tuple[float, float] | None
 		hideUnlessOwned: bool
 
 		@classmethod

@@ -1,7 +1,7 @@
 import pytest
 from fastapi import HTTPException, status
 
-from src.utils import auth
+from utils import auth
 
 from .. import templates
 from ..helpers import response_provider, run_tests
