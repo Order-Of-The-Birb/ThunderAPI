@@ -91,7 +91,7 @@ class ClanLeaderboardModel(BaseModel):
 		wins: int
 		deaths: int
 		activity: int
-	id: int
+	id: IntString
 	pos: int
 	stats: ClanStatsModel
 	name: str
@@ -169,7 +169,7 @@ class ClanModel(BaseModel):
 	model_config = ConfigDict(extra = "allow")
 
 class ClanSearchResultModel(BaseModel):
-	id: int
+	id: IntString
 	name: str
 	tag: str
 	members: list[MemberModel]

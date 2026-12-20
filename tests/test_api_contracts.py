@@ -30,7 +30,7 @@ async def login(client, result):
 		response = await client.post("/v1/login", data = credentials)
 	assert response.status_code == 200
 	assert response.json()["status"] == "OK"
-	assert response.json()["user_id"] == 42
+	assert response.json()["user_id"] == "42"
 	return response.json()["token"]
 
 
