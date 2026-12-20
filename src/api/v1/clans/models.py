@@ -50,12 +50,12 @@ class MemberModel(BaseModel):
 	class enumModel(BaseModel):
 		name: str
 		value: int
-	uid: int
+	uid: IntString
 	nickname: str
 	rank: enumModel
 	platform: enumModel | None = None
 	max_unit_rank: int | None = None
-	accepted_by: int | None = None
+	accepted_by: IntString | None = None
 	accepted_by_nick: str | None = None
 	joined_at: int
 
@@ -64,7 +64,7 @@ class LogsModel(BaseModel):
 	logs: list[ClanLogs]
 	class ClanLogs(BaseModel):
 		class _userEntry(BaseModel):
-			id: int
+			id: IntString
 			nickname: str
 		class _action(BaseModel):
 			value: int
@@ -149,9 +149,9 @@ class ClanModel(BaseModel):
 	id: IntString | None = None
 	autoaccept: bool | None = None
 	cdate: int | None = None
-	changed_by_uid: int | None = None
+	changed_by_uid: IntString | None = None
 	changed_time: int | None = None
-	creator_uid: int | None = None
+	creator_uid: IntString | None = None
 	desc: str | None = None
 	members_cnt: int | None = None
 	name: str | None = None
