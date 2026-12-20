@@ -5,7 +5,7 @@ from json import dumps
 from pathlib import Path
 from sqlite3 import Error, Row, connect
 
-from db_schema import dbSchema
+from db_schema import DbSchema
 
 
 def main() -> None:
@@ -21,7 +21,7 @@ def main() -> None:
 	if not email:
 		parser.error("An account email is required.")
 
-	t = dbSchema.tokens
+	t = DbSchema.tokens
 	mode = "ro" if args.action == "export" else "rw"
 	try:
 		database = f"{args.db.resolve(strict = True).as_uri()}?mode={mode}"
@@ -41,6 +41,11 @@ def main() -> None:
 				with connection:
 					connection.execute("PRAGMA secure_delete = ON")
 					deleted = connection.execute(f"DELETE FROM {t.t()} WHERE {t.EMAIL} = ?", (email,)).rowcount
+				if deleted:
+					try:
+						connection.execute("VACUUM")
+					except Error as error:
+						parser.exit(1, f"Deleted {deleted} record(s), but VACUUM failed: {error}\n")
 				result = {"deleted": deleted}
 	except (Error, OSError) as error:
 		parser.exit(1, f"Database operation failed: {error}\n")

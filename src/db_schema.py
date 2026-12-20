@@ -2,7 +2,7 @@ from enum import StrEnum
 from typing import ClassVar
 
 
-class dbSchema:
+class DbSchema:
 	class _table(StrEnum):
 		__table__: ClassVar[str]
 
@@ -10,7 +10,7 @@ class dbSchema:
 		def t(cls) -> str:
 			return cls.__table__
 		@classmethod
-		def q(cls, column: "dbSchema._table") -> str:
+		def q(cls, column: "DbSchema._table") -> str:
 			return f"{cls.__table__}.{column.value}"
 	class tokens(_table):
 		__table__ = "tokens"
