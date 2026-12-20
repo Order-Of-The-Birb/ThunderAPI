@@ -1,6 +1,8 @@
 from fastapi import APIRouter, status
 from fastapi.responses import RedirectResponse
 
+from config import PRIVACY_POLICY_URL
+
 router = APIRouter(
 	prefix = "",
 	tags = [],
@@ -10,10 +12,10 @@ router = APIRouter(
 @router.get(
 	"/privacy",
 	description = "Redirects to the privacy policy",
-	status_code = status.HTTP_301_MOVED_PERMANENTLY
+	status_code = status.HTTP_307_TEMPORARY_REDIRECT
 )
 def privacy_policy():
-	return RedirectResponse("https://github.com/Order-Of-The-Birb/ThunderAPI/README.md#privacy-policy", status.HTTP_301_MOVED_PERMANENTLY)
+	return RedirectResponse(PRIVACY_POLICY_URL, status.HTTP_307_TEMPORARY_REDIRECT)
 
 @router.get(
 	"/github",

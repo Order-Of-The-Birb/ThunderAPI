@@ -17,13 +17,11 @@ from asyncio.subprocess import PIPE
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from enum import StrEnum
 from hashlib import md5, sha256
 from logging import getLogger
 from os import getenv, urandom
 from re import sub as re_sub
 from secrets import compare_digest, token_urlsafe
-from typing import ClassVar
 from weakref import WeakValueDictionary
 
 from aiohttp import ClientConnectionError, ClientResponseError
@@ -36,34 +34,12 @@ from fastapi import HTTPException, status
 
 import utils.connection.network as Network
 from config import USERS_DB
+from db_schema import DbSchema
 from utils.helper import AuthenticationError, dtToTimestamp
 
 _logger = getLogger(__name__)
 
 #region User Tokens Cache and refresh
-class dbSchema:
-	class _table(StrEnum):
-		__table__: ClassVar[str]
-
-		@classmethod
-		def t(cls) -> str:
-			return cls.__table__
-		@classmethod
-		def q(cls, column: "dbSchema._table") -> str:
-			return f"{cls.__table__}.{column.value}"
-	class tokens(_table):
-		__table__ = "tokens"
-
-		HASH = "hash_token"
-		EMAIL = "email"
-		JWT = "jwt"
-		EXPIRES = "jwt_expires"
-		USER_TOKEN = "token"
-		UID = "uidHint"
-		REQUESTS_CNT = "requests_count"
-		LAST_USED = "last_used"
-		CREATED = "created_at"
-
 scheduler = AsyncIOScheduler()
 
 _MACHINE_ID: str
@@ -86,6 +62,16 @@ class _Pending2FA:
 
 _PENDING_2FA: dict[str, _Pending2FA] = {}
 _login_locks: WeakValueDictionary[str, Lock] = WeakValueDictionary()
+
+def _log_refresh_failure(account: str, error: object) -> None:
+	# Upstream error text can contain account data. Log only fixed categories.
+	if error == "Wrong token":
+		reason = "wrong token"
+	elif not isinstance(error, str) or not error:
+		reason = "missing or invalid error message"
+	else:
+		reason = "other login error"
+	_logger.debug("Gaijin rejected the %s token refresh (%s)", account, reason)
 
 @dataclass(slots = True, frozen = True)
 class LoginEntry:
@@ -118,8 +104,8 @@ class UserAuth:
 			async with parent._transaction() as cur:
 				row = await cur.execute(f"""
 				SELECT *
-				FROM {dbSchema.tokens.t()}
-				WHERE {dbSchema.tokens.HASH} = ? AND {dbSchema.tokens.EXPIRES} > strftime('%s', 'now')""", (hash,))
+				FROM {DbSchema.tokens.t()}
+				WHERE {DbSchema.tokens.HASH} = ? AND {DbSchema.tokens.EXPIRES} > strftime('%s', 'now')""", (hash,))
 				row = await row.fetchone()
 				if row is None:
 					return None
@@ -129,15 +115,15 @@ class UserAuth:
 			async with parent._transaction() as cur:
 				row = await cur.execute(f"""
 				SELECT *
-				FROM {dbSchema.tokens.t()}
-				WHERE {dbSchema.tokens.EMAIL} = ? AND {dbSchema.tokens.EXPIRES} > strftime('%s', 'now')""", (email,))
+				FROM {DbSchema.tokens.t()}
+				WHERE {DbSchema.tokens.EMAIL} = ? AND {DbSchema.tokens.EXPIRES} > strftime('%s', 'now')""", (email,))
 				row = await row.fetchone()
 				if row is None:
 					return None
 				return await cls.from_row(parent, row)
 		@classmethod
 		async def from_row(cls, parent:"UserAuth", row:Row):
-			t = dbSchema.tokens
+			t = DbSchema.tokens
 			jwt = parent._dec(str(row[t.JWT]))
 			self = cls(
 				hashed = str(row[t.HASH]),
@@ -164,7 +150,7 @@ class UserAuth:
 			)
 
 		async def refresh(self):
-			_logger.debug(f"Refreshing entry for {self.email}")
+			_logger.debug("Refreshing login entry")
 			if datetime.now(UTC) > self.expires:
 				raise AuthenticationError(status.HTTP_401_UNAUTHORIZED, "Login expired. Please reauthenticate.")
 
@@ -182,10 +168,11 @@ class UserAuth:
 					content = await Network.handle_response(r, Network.ReturnType.JSON)
 
 			if content.get("status") == "LOGINERROR":
+				_log_refresh_failure("user", content.get("error"))
 				if content.get("error") == "Wrong token":
 					self.expires = datetime.now(UTC)
 					return
-				raise AuthenticationError(status.HTTP_400_BAD_REQUEST, f"An error occurred during authentication: {content}")
+				raise AuthenticationError(status.HTTP_400_BAD_REQUEST, "Gaijin token refresh failed")
 
 			self.expires = datetime.now(UTC) + timedelta(seconds = int(content["token_exp"]))
 
@@ -239,7 +226,7 @@ class UserAuth:
 					continue
 				elif isinstance(value, datetime):
 					value = dtToTimestamp(value)
-				if key in [dbSchema.tokens.JWT, dbSchema.tokens.USER_TOKEN]:
+				if key in [DbSchema.tokens.JWT, DbSchema.tokens.USER_TOKEN]:
 					changed[key] = self._parent._enc(value)
 				else:
 					changed[key] = value
@@ -247,19 +234,19 @@ class UserAuth:
 			async with self._parent._transaction() as cur:
 				if changed:
 					await cur.execute(f"""
-						UPDATE {dbSchema.tokens.t()}
+						UPDATE {DbSchema.tokens.t()}
 						SET {", ".join([f"{k} = ?" for k in changed.keys()])}
-						WHERE {dbSchema.tokens.HASH} = ?
+						WHERE {DbSchema.tokens.HASH} = ?
 					""",
 					(
 						*changed.values(),
-						self.__saved[dbSchema.tokens.HASH]
+						self.__saved[DbSchema.tokens.HASH]
 					))
 
 			self.__saved = self.to_json()
 
 		def to_json(self) -> dict[str, str|int|datetime|dict[str, str|datetime]]:
-			t = dbSchema.tokens
+			t = DbSchema.tokens
 			obj = {
 				t.HASH: self.hashed,
 				t.JWT: self.jwt,
@@ -297,10 +284,10 @@ class UserAuth:
 		data = await login(email, password, code = code)
 
 		async with self._transaction() as cur:
-			schema = dbSchema
+			schema = DbSchema
 			raw, hash = self._generate_hash()
 			if await (await cur.execute(f"SELECT 1 FROM {schema.tokens.t()} WHERE {schema.tokens.EMAIL} = ?", (email,))).fetchone() is not None:
-				_logger.debug(f"Overwriting old loginentry for {email}")
+				_logger.debug("Replacing existing login entry")
 				await cur.execute(f"""
 					UPDATE {schema.tokens.t()}
 					SET
@@ -325,11 +312,11 @@ class UserAuth:
 
 	async def remove_entry(self, entry: Entry) -> bool:
 		async with self._transaction() as cur:
-			await cur.execute(f"DELETE FROM {dbSchema.tokens.t()} WHERE {dbSchema.tokens.HASH} = ?", (entry.hashed,))
-			if await (await cur.execute(f"SELECT 1 FROM {dbSchema.tokens.t()} WHERE {dbSchema.tokens.HASH} = ?", (entry.hashed,))).fetchone() is None:
-				_logger.debug(f"Removed entry {entry.email}")
+			await cur.execute(f"DELETE FROM {DbSchema.tokens.t()} WHERE {DbSchema.tokens.HASH} = ?", (entry.hashed,))
+			if await (await cur.execute(f"SELECT 1 FROM {DbSchema.tokens.t()} WHERE {DbSchema.tokens.HASH} = ?", (entry.hashed,))).fetchone() is None:
+				_logger.debug("Removed login entry")
 				return True
-		_logger.debug(f"Failed to remove entry {entry.email}")
+		_logger.debug("Failed to remove login entry")
 		return False
 	# region Helpers
 	async def _force_write_used_cache(self):
@@ -354,7 +341,7 @@ class UserAuth:
 			_PENDING_2FA.pop(email, None)
 		await self._force_write_used_cache()
 		async with self._transaction() as cur:
-			rows = await (await cur.execute(f"SELECT * FROM {dbSchema.tokens.t()} WHERE {dbSchema.tokens.EXPIRES} > strftime('%s', 'now')")).fetchall()
+			rows = await (await cur.execute(f"SELECT * FROM {DbSchema.tokens.t()} WHERE {DbSchema.tokens.EXPIRES} > strftime('%s', 'now')")).fetchall()
 
 		for row in rows:
 			entry = await self.Entry.from_row(self, row)
@@ -364,7 +351,7 @@ class UserAuth:
 			try:
 				await entry.refresh()
 			except AuthenticationError:
-				_logger.error(f"Could not refresh entry {entry.email}")
+				_logger.error("Could not refresh login entry")
 				await self.remove_entry(entry)
 			except HTTPException as e:
 				if e.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
@@ -374,7 +361,7 @@ class UserAuth:
 				_logger.warning("Gaijin token refresh failed (%s). Skipping this account for this run.", type(e).__name__)
 
 		async with self._transaction() as cur:
-			operation = await cur.execute(f"DELETE FROM {dbSchema.tokens.t()} WHERE {dbSchema.tokens.EXPIRES} <= strftime('%s', 'now')")
+			operation = await cur.execute(f"DELETE FROM {DbSchema.tokens.t()} WHERE {DbSchema.tokens.EXPIRES} <= strftime('%s', 'now')")
 			if operation.rowcount > 0:
 				_logger.info(f"Deleted {operation.rowcount} expired entries")
 
@@ -523,9 +510,10 @@ class ServerAuth:
 			content = r
 
 		if content.get("status") == "LOGINERROR":
+			_log_refresh_failure("server", content.get("error"))
 			if content.get("error") == "Wrong token":
 				return await self.__login()
-			raise AuthenticationError(status.HTTP_400_BAD_REQUEST, f"An error occurred during authentication: {content}")
+			raise AuthenticationError(status.HTTP_400_BAD_REQUEST, "Gaijin token refresh failed")
 
 		if "jwt" in content:
 			self._JWT = content["jwt"]

@@ -326,17 +326,13 @@ async def sanitizeApplicants(applicants:dict|list|None):
 	if isinstance(applicants, dict):
 		applicants = [applicants,]
 
-	async def _ip_to_geo(x: str) -> dict[str, Any] | None:
+	async def _ip_to_offset(x: str) -> int | None:
 		try:
 			geo = await asyncio.to_thread(lookup_city, x)
-			if geo is None:
+			if geo is None or not geo.location.time_zone:
 				return None
 
-			return {
-				"offset": await asyncio.to_thread(lookup_utc_offset, geo.location.time_zone),
-				"city": geo.city.name,
-				"country": geo.country.iso_code
-			}
+			return await asyncio.to_thread(lookup_utc_offset, geo.location.time_zone)
 		except Exception:
 			return None
 
@@ -345,7 +341,7 @@ async def sanitizeApplicants(applicants:dict|list|None):
 		dictUtil.KeyMod("nick", new_name = "nickname"),
 		dictUtil.KeyMod("comments", new_name = "comment", default = ""),
 		dictUtil.KeyMod("date", new_name = "timestamp"),
-		dictUtil.KeyMod("ip", new_name = "geo", convert = _ip_to_geo)
+		dictUtil.KeyMod("ip", new_name = "offset", convert = _ip_to_offset)
 	)
 
 	for i, applicant in enumerate(applicants):

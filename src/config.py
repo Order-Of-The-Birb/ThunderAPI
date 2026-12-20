@@ -9,6 +9,7 @@ FORWARDED_ALLOW_IPS = getenv("FORWARDED_ALLOW_IPS") or None
 CONTACT_NAME = getenv("CONTACT_NAME")
 CONTACT_URL = getenv("CONTACT_URL") or None
 CONTACT_EMAIL = getenv("CONTACT_EMAIL") or None
+PRIVACY_POLICY_URL = getenv("PRIVACY_POLICY_URL") or "https://github.com/Order-Of-The-Birb/ThunderAPI/blob/main/PRIVACY.md"
 
 CONTACT = {
 	"name": CONTACT_NAME
