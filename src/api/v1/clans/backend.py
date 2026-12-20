@@ -1,4 +1,5 @@
 import asyncio
+from aiohttp import ClientTimeout
 from datetime import UTC, datetime, time
 from logging import getLogger as _gL
 from re import IGNORECASE
@@ -207,15 +208,24 @@ SQB_BRACKET_CACHE: tuple[dict[str, datetime|float]] | None = None
 SQB_BRACKET_CACHE_LOCK = asyncio.Lock()
 
 async def get_sqb_brackets() -> tuple[dict[str, datetime|float]]:
+	# Forum closure timeline
+	# 2026-12-28 - Forum goes read-only, meaning SQB information is valid until 2026-12-31
+	# 2027-02-08 - Forum shuts down for good
+	if datetime.now(UTC) < datetime(year=2026):
+		raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The forums are now unusable for retrieving this data. Try again in a few days")
 	async def get_brackets():
-		async with Network.get(
-			"https://forum.warthunder.com/t/season-schedule-for-squadron-battles/4446",
-			Network.ReturnType.TEXT,
-			headers = {
-				"User-Agent": "Thunderapi/1.0"
-			}
-		) as resp:
-			document = BeautifulSoup(resp, "lxml")
+		try:
+			async with Network.get(
+				"https://forum.warthunder.com/t/season-schedule-for-squadron-battles/4446",
+				Network.ReturnType.TEXT,
+				headers = {
+					"User-Agent": "Thunderapi/1.0"
+				},
+				timeout=30
+			) as resp:
+				document = BeautifulSoup(resp, "lxml")
+		except ClientTimeout as e:
+			raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "") from e
 
 		post = document.select_one("div.topic-body.crawler-post")
 		meta = post.select_one("span.crawler-post-infos>meta[itemprop = 'dateModified']")
