@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from api.v1.shared import IntString
+
 COUNTRIES = Literal[
 	"country_usa",
 	"country_germany",
@@ -144,7 +146,7 @@ class getUserDirect:
 			tag: str
 			type: int
 			role: int
-			id: int
+			id: IntString
 
 		class _playerLevelModel(BaseModel):
 			title: str
@@ -153,7 +155,7 @@ class getUserDirect:
 		nick: str
 		last_login: date
 		registered_at: datetime
-		id: int
+		id: IntString
 		rank: _playerLevelModel
 		clan: _clanDataModel | None = Field(default = None, exclude_if = lambda x: x is None)
 		numEliteUnits: int
