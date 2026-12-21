@@ -253,12 +253,12 @@ async def get_clan_logs(
 async def get_clan_search(
 	request: faRequest,
 	user: ServerBearer,
-	name: Annotated[str, Query(title="Squadron name to look up")] = None,
-	tag: Annotated[str, Query(title="Squadron tag to look up")] = None,
+	clanName: Annotated[str, Query(title="Squadron name to look up")] = None,
+	clanTag: Annotated[str, Query(title="Squadron tag to look up")] = None,
 	limit: Annotated[int, Query(title="Amount of squadrons to return", gt=0, lt=50)] = 10,
 	page: Annotated[int, Query(title="The page to display. Count starts from 0", ge=0)] = 0,
 ):
-	return await searchClan(user, clanName=name, clanTag=tag, limit=limit, page=page)
+	return await searchClan(user, clanName=clanName, clanTag=clanTag, limit=limit, page=page)
 
 @router.get(
 	"/leaderboard",
@@ -300,7 +300,10 @@ async def get_clan_leaderboard_position(
 	summary="Returns the current season's SQB/SRB battle rating brackets",
 	description="Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
 	response_model=tuple[SQBTimeBracket, ...],
-	deprecated=True
+	deprecated=True,
+	responses={
+		status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "The forums are no longer up to date. We are working on a new method to retrieve this data."}
+	}
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_brackets(
@@ -313,7 +316,10 @@ async def get_brackets(
 	summary="Returns the current SQB/SRB bracket, and if one is open, also returns it's start and end time. If currently there is no open timebracket, it returns the next bracket's start and end",
 	description="Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
 	response_model=CurrentSQBBracket,
-	deprecated=True
+	deprecated=True,
+	responses={
+		status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "The forums are no longer up to date. We are working on a new method to retrieve this data."}
+	}
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_current_bracket(

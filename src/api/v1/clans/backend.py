@@ -211,8 +211,8 @@ async def get_sqb_brackets() -> tuple[dict[str, datetime|float]]:
 	# Forum closure timeline
 	# 2026-12-28 - Forum goes read-only, meaning SQB information is valid until 2026-12-31
 	# 2027-02-08 - Forum shuts down for good
-	if datetime.now(UTC) > datetime(year=2026, month=12, day=31, tzinfo=UTC):
-		raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The forums are now unusable for retrieving this data. Try again in a few days")
+	if datetime.now(UTC) >= datetime(year=2027, month=1, day=1, tzinfo=UTC):
+		raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The forums are now unusable for retrieving this data.")
 	async def get_brackets():
 		try:
 			async with Network.get(

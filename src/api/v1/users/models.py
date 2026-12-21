@@ -5,7 +5,7 @@ from datetime import date, datetime
 from enum import Enum, StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from api.v1.shared import IntString
 
@@ -134,6 +134,13 @@ class getUserDirect:
 			helicopter: int | None = Field(default=None, alias="Helicopter", serialization_alias="helicopter")
 			boat: int | None = Field(default=None, alias="Boat", serialization_alias="boat")
 			human: int | None = Field(default=None, alias="Human", serialization_alias="human")
+
+			@field_validator("aircraft", "tank", "ship", "helicopter", "boat", "human", mode="before")
+			@classmethod
+			def _none_when_unresearched(cls, value):
+				if value == -1 or value == "-1":
+					return None
+				return value
 		max_ranks: maxRanksModel
 		num_units: int = Field(default=0, alias="numUnits", serialization_alias="num_units")
 		num_elite_units: int = Field(default=0, alias="numEliteUnits", serialization_alias="num_elite_units")
