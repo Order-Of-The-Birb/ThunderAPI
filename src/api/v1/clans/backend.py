@@ -227,9 +227,6 @@ async def get_sqb_brackets() -> tuple[dict[str, datetime|float]]:
 				document = BeautifulSoup(resp, "lxml")
 		except ClientTimeout as e:
 			raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "") from e
-				timeout=30
-			) as resp:
-				document = BeautifulSoup(resp, "lxml")
 		except ClientResponseError as e:
 			if e.status == 404:
 				# Announced forums shutdown
