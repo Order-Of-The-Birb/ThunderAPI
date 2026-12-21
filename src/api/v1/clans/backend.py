@@ -5,7 +5,7 @@ from re import IGNORECASE
 from re import search as re_search
 from typing import Any
 
-from aiohttp import ClientResponseError, ClientTimeout
+from aiohttp import ClientResponseError
 from bs4 import BeautifulSoup
 from fastapi import HTTPException, status
 
