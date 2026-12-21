@@ -14,20 +14,20 @@ from .backend import User
 from .models import Models
 
 router = APIRouter(
-	prefix = "/market",
-	tags = ["marketplace"],
-	responses = {status.HTTP_404_NOT_FOUND: {"description": "Not found"}}
+	prefix="/market",
+	tags=["marketplace"],
+	responses={status.HTTP_404_NOT_FOUND: {"description": "Not found"}}
 )
 
 @router.post(
 	"/orders/{orderId}/cancel",
-	summary = "Cancels an order",
-	response_model = GenericEmptyResponse
+	summary="Cancels an order",
+	response_model=GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def cancel_order(
 	request: faRequest, user: TokenBearer,
-	orderId: Annotated[int, Path(description = "The order ID")]
+	orderId: Annotated[int, Path(description="The order ID")]
 ):
 	orders = await User(user).orders()
 	if orderId not in orders:
@@ -38,13 +38,13 @@ async def cancel_order(
 
 @router.get(
 	"/orders/{orderId}",
-	summary = "Gets information about an order",
-	response_model = Models.OrderModel
+	summary="Gets information about an order",
+	response_model=Models.OrderModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_order(
 	request: faRequest, user: TokenBearer,
-	orderId: Annotated[int, Path(description = "The order ID")]
+	orderId: Annotated[int, Path(description="The order ID")]
 ):
 	orders = await User(user).orders()
 	if orderId not in orders:
@@ -53,11 +53,11 @@ async def get_order(
 
 @router.get(
 	"/orders",
-	summary = "Gets the currently active orders",
-	responses = {
+	summary="Gets the currently active orders",
+	responses={
 		status.HTTP_200_OK: {"model": list[Models.OrderModel]}
 	},
-	response_model = list[Models.OrderModel]
+	response_model=list[Models.OrderModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_orders(
@@ -68,8 +68,8 @@ async def get_orders(
 
 @router.get(
 	"/inventory",
-	summary = "Gets the account's inventory contents",
-	response_model = list[Models.InventoryItemModel]
+	summary="Gets the account's inventory contents",
+	response_model=list[Models.InventoryItemModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def getInventory(
@@ -83,8 +83,8 @@ async def getInventory(
 
 @router.get(
 	"/balance",
-	summary = "Gets the account's balance",
-	response_model = Models.BalanceModel
+	summary="Gets the account's balance",
+	response_model=Models.BalanceModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_balance(
@@ -94,36 +94,36 @@ async def get_balance(
 
 @router.get(
 	"/search",
-	summary = "Searches the marketplace for a given item",
-	responses = {
+	summary="Searches the marketplace for a given item",
+	responses={
 		status.HTTP_200_OK: {"model": list[Models.ItemModel]}
 	},
-	response_model = list[Models.ItemModel]
+	response_model=list[Models.ItemModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def searchItem(
 	request: faRequest, user: ServerBearer,
-	name: Annotated[str, Query(title = "The item to search for. Leave empty to search for ALL units")] = "",
-	count: Annotated[int, Query(title = "Amount to get at once")] = 25,
-	page: Annotated[int, Query(title = "Pagination page. Works based off of `count`")] = 0,
+	name: Annotated[str, Query(title="The item to search for. Leave empty to search for ALL units")] = "",
+	count: Annotated[int, Query(title="Amount to get at once")] = 25,
+	page: Annotated[int, Query(title="Pagination page. Works based off of `count`")] = 0,
 ):
 	data = await User(user).MarketItem.search(user, name, count, page)
 	return [await i.to_json() for i in data.values()]
 
 @router.get(
 	"/{itemHash}/history",
-	summary = "Retrieves marketplace history data about the given item",
-	response_model = Models.OrderHistoryModel
+	summary="Retrieves marketplace history data about the given item",
+	response_model=Models.OrderHistoryModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_item_history(
 	request: faRequest, user: ServerBearer,
-	itemHash: Annotated[str, Path(title = "The item to look up")],
+	itemHash: Annotated[str, Path(title="The item to look up")],
 ):
 	pairData = await Request.send_template(
 		user,
 		"cln_get_pair_stat",
-		market_name = itemHash
+		market_name=itemHash
 	)
 	if "response" in pairData:
 		pairData = pairData["response"]
@@ -150,18 +150,18 @@ async def get_item_history(
 
 @router.get(
 	"/{itemHash}/orders",
-	summary = "Retrieves marketplace data about the given item",
-	response_model = Models.OrdersModel
+	summary="Retrieves marketplace data about the given item",
+	response_model=Models.OrdersModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_item_orders(
 	request: faRequest, user: ServerBearer,
-	itemHash: Annotated[str, Path(title = "The item to look up")],
+	itemHash: Annotated[str, Path(title="The item to look up")],
 ):
 	books_brief = await Request.send_template(
 		user,
 		"cln_books_brief",
-		market_name = itemHash
+		market_name=itemHash
 	)
 	if "response" in books_brief:
 		books_brief = books_brief["response"]
@@ -177,18 +177,18 @@ async def get_item_orders(
 
 @router.get(
 	"/{itemHash}/view",
-	summary = "Views the item ingame",
-	response_model = GenericEmptyResponse
+	summary="Views the item ingame",
+	response_model=GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def view_item(
 	request: faRequest, user: TokenBearer,
-	itemHash: Annotated[str, Path(title = "The item's hash to view")],
+	itemHash: Annotated[str, Path(title="The item's hash to view")],
 ):
 	hashData = await Request.send_template(
 		user,
 		"cln_market_get_asset_class",
-		name = itemHash
+		name=itemHash
 	)
 	if "response" not in hashData or "asset_class" not in hashData["response"]:
 		raise HTTPException(status.HTTP_404_NOT_FOUND, "Item not found")
@@ -198,7 +198,7 @@ async def view_item(
 	resp = await Request.send_template(
 		user,
 		"market_view_item1",
-		params = {
+		params={
 			"appId": "1067",
 			"assetClass": [
 				{
@@ -216,54 +216,54 @@ async def view_item(
 
 @router.post(
 	"/{itemHash}/sell",
-	summary = "Puts up a sell order for the given `itemHash`",
-	responses = {
+	summary="Puts up a sell order for the given `itemHash`",
+	responses={
 		status.HTTP_200_OK: {"description": "Sell order has successfully been placed", "model": list[Models.SellModel]},
 		status.HTTP_400_BAD_REQUEST: {"description": "Count is too high"},
 		status.HTTP_404_NOT_FOUND: {"description": "Item could not be found in the inventory"}
 	},
-	response_model = list[Models.SellModel]
+	response_model=list[Models.SellModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def sell_item(
 	request: faRequest, user: TokenBearer,
-	itemHash: Annotated[str, Path(description = "The item's hash value")],
-	price: Annotated[Decimal, Query(description = "The price in GJN to sell for (Includes gaijin's fee, not the value you get)", ge = 0.1, le = 2000, decimal_places = 2)],
-	count: Annotated[int, Query(description = "The amount to sell at once", gt = 0)] = 1,
-	anonymous: Annotated[bool, Query(description = "Appear as an anonymous seller")] = False
+	itemHash: Annotated[str, Path(description="The item's hash value")],
+	price: Annotated[Decimal, Query(description="The price in GJN to sell for (Includes gaijin's fee, not the value you get)", ge=0.1, le=2000, decimal_places=2)],
+	count: Annotated[int, Query(description="The amount to sell at once", gt=0)] = 1,
+	anonymous: Annotated[bool, Query(description="Appear as an anonymous seller")] = False
 ):
-	return await User(user).sell(item_hash = itemHash, price = price, count = count, anonymous = anonymous)
+	return await User(user).sell(item_hash=itemHash, price=price, count=count, anonymous=anonymous)
 
 @router.post(
 	"/{itemHash}/buy",
-	summary = "Puts up a buy order for the given `itemHash`",
-	responses = {
+	summary="Puts up a buy order for the given `itemHash`",
+	responses={
 		status.HTTP_200_OK: {"description": "The buy order has successfully been placed", "model": GenericEmptyResponse},
 		status.HTTP_400_BAD_REQUEST: {"description": "Something prevented the buy order from being placed"},
 		status.HTTP_403_FORBIDDEN: {"description": "Not enough funds"},
 		status.HTTP_404_NOT_FOUND: {"description": "The given item doesn't exist"}
 	},
-	response_model = GenericEmptyResponse
+	response_model=GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def buy_item(
 	request: faRequest, user: TokenBearer,
-	itemHash: Annotated[str, Path(description = "The item's hash value")],
-	price: Annotated[Decimal, Query(description = "The price in GJN to buy for", ge = 0.1, le = 2000, decimal_places = 2)],
-	count: Annotated[int, Query(description = "The amount to buy", gt = 0)] = 1,
-	anonymous: Annotated[bool, Query(description = "Appear as an anonymous buyer")] = False
+	itemHash: Annotated[str, Path(description="The item's hash value")],
+	price: Annotated[Decimal, Query(description="The price in GJN to buy for", ge=0.1, le=2000, decimal_places=2)],
+	count: Annotated[int, Query(description="The amount to buy", gt=0)] = 1,
+	anonymous: Annotated[bool, Query(description="Appear as an anonymous buyer")] = False
 ):
-	return await User(user).buy(item_hash = itemHash, price = price, count = count, anonymous = anonymous)
+	return await User(user).buy(item_hash=itemHash, price=price, count=count, anonymous=anonymous)
 
 @router.get(
 	"/{itemHash}",
-	summary = "Gets metadata about the given item",
-	response_model = Models.ItemModel
+	summary="Gets metadata about the given item",
+	response_model=Models.ItemModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_item(
 	request: faRequest, user: ServerBearer,
-	itemHash: Annotated[str, Path(title = "The item to look up")],
+	itemHash: Annotated[str, Path(title="The item to look up")],
 ):
 	item = await User.MarketItem.get(user, itemHash)
 	if item is not None:

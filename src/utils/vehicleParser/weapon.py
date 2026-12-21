@@ -28,9 +28,9 @@ from .const import (
 
 _logger = getLogger(__name__)
 
-@dataclass(slots = True)
+@dataclass(slots=True)
 class Weapon:
-	@dataclass(frozen = True, slots = True)
+	@dataclass(frozen=True, slots=True)
 	class _ammo:
 		name: str = None
 		type: str = None

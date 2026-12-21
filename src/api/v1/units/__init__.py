@@ -20,9 +20,9 @@ _logger = getLogger(__name__)
 _gamefiles_update_task: asyncio.Task[None] | None = None
 
 router = APIRouter(
-	tags = ["units"],
-	responses = {status.HTTP_404_NOT_FOUND: {"description": "Not found"}},
-	prefix = "/units"
+	tags=["units"],
+	responses={status.HTTP_404_NOT_FOUND: {"description": "Not found"}},
+	prefix="/units"
 )
 
 async def _update_gamefiles():
@@ -73,13 +73,13 @@ class LanguagesCompat(StrEnum):
 
 @router.get(
 	"/{unit}/localization",
-	response_model = LocalizationModel
+	response_model=LocalizationModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "units")
 async def localize_unit(
 	request: faRequest,
-	unit: Annotated[str, Path(description = "The internal hash of the vehicle")],
-	language: Annotated[LanguagesCompat, Query(description = "The language to get the localization for (e.g. en, de, fr)")] = LanguagesCompat.en
+	unit: Annotated[str, Path(description="The internal hash of the vehicle")],
+	language: Annotated[LanguagesCompat, Query(description="The language to get the localization for (e.g. en, de, fr)")] = LanguagesCompat.en
 ):
 	if not shared.UNIT_LOC:
 		_request_gamefiles_update()
@@ -104,28 +104,28 @@ async def localize_unit(
 
 @router.get(
 	"/{unit}/stats",
-	response_model = dict[str, JsonValue],
-	summary = "Get vehicle stat card data",
-	description = "Available fields vary by vehicle. An empty object means the vehicle has no stat card data.",
-	responses = {status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Vehicle data is still loading"}}
+	response_model=dict[str, JsonValue],
+	summary="Get vehicle stat card data",
+	description="Available fields vary by vehicle. An empty object means the vehicle has no stat card data.",
+	responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Vehicle data is still loading"}}
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "units")
 async def unit_stats(
 	request: faRequest,
-	unit: Annotated[str, Path(description = "The internal ID of the vehicle")],
+	unit: Annotated[str, Path(description="The internal ID of the vehicle")],
 ):
 	return _unit_entry(unit, shared.VEHICLE_DATA).get("Shop") or {}
 
 
 @router.get(
 	"/{unit}/economy",
-	response_model = UnitEconomyModel,
-	summary = "Get vehicle economy data and battle ratings",
-	responses = {status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Vehicle data is still loading"}}
+	response_model=UnitEconomyModel,
+	summary="Get vehicle economy data and battle ratings",
+	responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Vehicle data is still loading"}}
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "units")
 async def unit_economy(
 	request: faRequest,
-	unit: Annotated[str, Path(description = "The internal ID of the vehicle")],
+	unit: Annotated[str, Path(description="The internal ID of the vehicle")],
 ):
 	return Vehicle._wpcost.from_json(_unit_entry(unit, shared.WPCOST)).to_json()

@@ -31,46 +31,46 @@ from .models import (
 	SQBTimeBracket,
 )
 
-squadronId = Annotated[int, Path(title = "The squadron's ID", gt = 0)]
-gaijinUserId = Annotated[int, Path(title = "The user's ID", gt = 0)]
+squadronId = Annotated[int, Path(title="The squadron's ID", gt=0)]
+gaijinUserId = Annotated[int, Path(title="The user's ID", gt=0)]
 
 router = APIRouter(
-	prefix = "/clans",
-	tags = ["clans"],
-	responses = {status.HTTP_404_NOT_FOUND: {"description": "Not found"}}
+	prefix="/clans",
+	tags=["clans"],
+	responses={status.HTTP_404_NOT_FOUND: {"description": "Not found"}}
 )
 
 @router.post(
 	"/apply/{clanId}",
-	summary = "Sends an application to the squadron, if allowed",
-	responses = {
+	summary="Sends an application to the squadron, if allowed",
+	responses={
 		status.HTTP_409_CONFLICT: {"description": "User is already in a squadron"}
 	},
-	response_model = GenericEmptyResponse
+	response_model=GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def send_application(
 	request: faRequest,
 	user: TokenBearer,
 	clanId: squadronId,
-	comment: Annotated[str, Query(description = "The message sent with the application. Doesn't appear ingame, only through this API, so if the squadron isn't using an API, they won't see it")] = ""
+	comment: Annotated[str, Query(description="The message sent with the application. Doesn't appear ingame, only through this API, so if the squadron isn't using an API, they won't see it")] = ""
 ):
 	response = await Request.send_template(
 		user,
 		"clan_membership_request",
-		remove_keys = set(["cancelRequest"]),
-		_id = clanId,
-		comments = comment
+		remove_keys=set(["cancelRequest"]),
+		_id=clanId,
+		comments=comment
 	)
 	return {"success": response.get("clanTag") is not None}
 
 @router.post(
 	"/cancelApply",
-	summary = "Cancels the current squadron application",
-	responses = {
+	summary="Cancels the current squadron application",
+	responses={
 		status.HTTP_409_CONFLICT: {"description": "User is already accepted into the squadron. Use the `leave` endpoint instead"}
 	},
-	response_model = GenericEmptyResponse
+	response_model=GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def unsend_application(
@@ -81,16 +81,16 @@ async def unsend_application(
 	response = await Request.send_template(
 		user,
 		"clan_membership_request",
-		remove_keys = set(["_id"]),
-		comments = comment,
-		cancelRequest = True
+		remove_keys=set(["_id"]),
+		comments=comment,
+		cancelRequest=True
 	)
 	return {"success": response.get("clanTag") is None}
 
 @router.post(
 	"/leave",
-	summary = "Leaves the current squadron",
-	response_model = GenericEmptyResponse
+	summary="Leaves the current squadron",
+	response_model=GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def leave_squadron(
@@ -105,8 +105,8 @@ async def leave_squadron(
 
 @router.get(
 	"/applicants/{clanId}",
-	summary = "Gets the currently applying members",
-	response_model = list[ApplicantModel]
+	summary="Gets the currently applying members",
+	response_model=list[ApplicantModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_applicants(
@@ -121,7 +121,7 @@ async def get_applicants(
 	return applicants
 @router.post(
 	"/accept/{userId}",
-	responses = {
+	responses={
 		status.HTTP_200_OK: {
 			"model": GenericEmptyResponse,
 			"description": "Successfully accepted the applicant",
@@ -133,7 +133,7 @@ async def get_applicants(
 			"description": "The given user is not an applicant"
 		}
 	},
-	response_model = GenericEmptyResponse
+	response_model=GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def accept_applicant(
@@ -148,27 +148,27 @@ async def accept_applicant(
 	data = await Request.send_template(
 		user,
 		"clan_accept_membership_request",
-		userId = userId,
-		_id = squadronId,
-		role = Roles[role.name.upper()].value
+		userId=userId,
+		_id=squadronId,
+		role=Roles[role.name.upper()].value
 	)
 	return data
 
 @router.post(
 	"/reject/{userId}",
-	responses = {
+	responses={
 		status.HTTP_200_OK: {"model": GenericEmptyResponse, "description":"Successfully rejected user"},
 		status.HTTP_404_NOT_FOUND: {"description":"Applicant could not be found"},
 		status.HTTP_403_FORBIDDEN: {"description":"You do not have permission to reject applicants"}
 	},
-	response_model = GenericEmptyResponse
+	response_model=GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def reject_applicant(
 	request: faRequest,
 	user: TokenBearer,
 	userId: gaijinUserId,
-	message: Annotated[str, Query(title = "Message to include alongside rejection")] = "",
+	message: Annotated[str, Query(title="Message to include alongside rejection")] = "",
 ):
 	squadronId = await user.entry.getSquadronId()
 	if squadronId is None:
@@ -176,119 +176,119 @@ async def reject_applicant(
 	data = await Request.send_template(
 		user,
 		"clan_reject_membership_request",
-		userId = userId,
-		_id = squadronId,
-		comments = message
+		userId=userId,
+		_id=squadronId,
+		comments=message
 	)
 	return data
 
 @router.post(
 	"/role/{userId}",
-	summary = "Set a member's role",
-	description = "Requires `Deputy` or `Commander` level in squadron",
-	responses = {
+	summary="Set a member's role",
+	description="Requires `Deputy` or `Commander` level in squadron",
+	responses={
 		status.HTTP_200_OK: {"model": GenericEmptyResponse},
 		status.HTTP_403_FORBIDDEN: {"description": "You do not have the required permissions"}
 	},
-	response_model = GenericEmptyResponse
+	response_model=GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def change_role(
 	request: faRequest,
 	user: TokenBearer,
 	userId: gaijinUserId,
-	role: Annotated[RolesDisplay, Query(title = "The role to assign")],
+	role: Annotated[RolesDisplay, Query(title="The role to assign")],
 ):
 	role = Roles[role.name]
 	data = await Request.send_template(
 		user,
 		"clan_change_member_role",
-		userid = userId,
-		role = role.value
+		userid=userId,
+		role=role.value
 	)
 	return data
 
 @router.post(
 	"/kick/{userId}",
-	summary = "Kicks the given user",
-	description = "Requires either `Officer`, `Deputy` or `Commander` rank to remove someone else",
-	response_model = GenericEmptyResponse
+	summary="Kicks the given user",
+	description="Requires either `Officer`, `Deputy` or `Commander` rank to remove someone else",
+	response_model=GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def kick_member(
 	request: faRequest,
 	user: TokenBearer,
 	userId: gaijinUserId,
-	reason: Annotated[str, Form(title = "The reason for kicking")] = "",
+	reason: Annotated[str, Form(title="The reason for kicking")] = "",
 ):
 	data = await Request.send_template(
 		user,
 		"clan_dismiss_member",
-		userid = userId,
-		comments = reason
+		userid=userId,
+		comments=reason
 	)
 	return data
 
 @router.get(
 	"/logs/{clanId}",
-	summary = "Gets the squadron logs",
-	response_model = LogsModel
+	summary="Gets the squadron logs",
+	response_model=LogsModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_clan_logs(
 	request: faRequest,
 	user: OptionalAuth,
 	clanId: squadronId,
-	limit: Annotated[int, Query(title = "The max ammount to get at once", gt = 0, le = 50)] = 10,
-	fromEntry: Annotated[str, Query(title = "The last call's 'lastLog' value to begin searching from")] = None,
+	limit: Annotated[int, Query(title="The max ammount to get at once", gt=0, le=50)] = 10,
+	fromEntry: Annotated[str, Query(title="The last call's 'lastLog' value to begin searching from")] = None,
 ):
 	return await getLogs(user, clanId, limit, fromEntry)
 
 @router.get(
 	"/search",
-	summary = "Search for squadron",
-	response_model = list[ClanSearchResultModel]
+	summary="Search for squadron",
+	response_model=list[ClanSearchResultModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_clan_search(
 	request: faRequest,
 	user: ServerBearer,
-	name: Annotated[str, Query(title = "Squadron name to look up")] = None,
-	tag: Annotated[str, Query(title = "Squadron tag to look up")] = None,
-	limit: Annotated[int, Query(title = "Amount of squadrons to return", gt = 0, lt = 50)] = 10,
-	page: Annotated[int, Query(title = "The page to display. Count starts from 0", ge = 0)] = 0,
+	name: Annotated[str, Query(title="Squadron name to look up")] = None,
+	tag: Annotated[str, Query(title="Squadron tag to look up")] = None,
+	limit: Annotated[int, Query(title="Amount of squadrons to return", gt=0, lt=50)] = 10,
+	page: Annotated[int, Query(title="The page to display. Count starts from 0", ge=0)] = 0,
 ):
-	return await searchClan(user, clanName = name, clanTag = tag, limit = limit, page = page)
+	return await searchClan(user, clanName=name, clanTag=tag, limit=limit, page=page)
 
 @router.get(
 	"/leaderboard",
-	summary = "Gets the leaderboard of squadrons.",
-	response_model = list[ClanLeaderboardModel]
+	summary="Gets the leaderboard of squadrons.",
+	response_model=list[ClanLeaderboardModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_clan_leaderboard(
 	request: faRequest,
 	user: ServerBearer,
-	limit: Annotated[int, Query(title = "The max amount to get at once", gt = 0, le = 50)] = 20,
-	page: Annotated[int, Query(title = "The page to look up. Starts from 0.", ge = 0)] = 0,
+	limit: Annotated[int, Query(title="The max amount to get at once", gt=0, le=50)] = 20,
+	page: Annotated[int, Query(title="The page to look up. Starts from 0.", ge=0)] = 0,
 ):
 	return await getLeaderboard(user, limit, page)
 
 @router.get(
 	"/leaderboard/{clanId}",
-	summary = "Gets the leaderboard position of a given squadron.",
-	responses = {
+	summary="Gets the leaderboard position of a given squadron.",
+	responses={
 		404: {"description": "Clan not found"}
 	},
-	response_model = ClanLeaderboardModel
+	response_model=ClanLeaderboardModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_clan_leaderboard_position(
 	request: faRequest,
 	user: ServerBearer,
-	clanId: Annotated[int, Path(title = "The squadron's ID")],
+	clanId: Annotated[int, Path(title="The squadron's ID")],
 ):
-	r = await getLeaderboard(user, clanId = clanId)
+	r = await getLeaderboard(user, clanId=clanId)
 
 	if r is None or len(r) < 1:
 		raise HTTPException(404, "Clan not found")
@@ -297,10 +297,10 @@ async def get_clan_leaderboard_position(
 
 @router.get(
 	"/sqb",
-	summary = "Returns the current season's SQB/SRB battle rating brackets",
-	description = "Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
-	response_model = tuple[SQBTimeBracket, ...],
-	deprecated = True
+	summary="Returns the current season's SQB/SRB battle rating brackets",
+	description="Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
+	response_model=tuple[SQBTimeBracket, ...],
+	deprecated=True
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_brackets(
@@ -310,10 +310,10 @@ async def get_brackets(
 
 @router.get(
 	"/sqb/current",
-	summary = "Returns the current SQB/SRB bracket, and if one is open, also returns it's start and end time. If currently there is no open timebracket, it returns the next bracket's start and end",
-	description = "Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
-	response_model = CurrentSQBBracket,
-	deprecated = True
+	summary="Returns the current SQB/SRB bracket, and if one is open, also returns it's start and end time. If currently there is no open timebracket, it returns the next bracket's start and end",
+	description="Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
+	response_model=CurrentSQBBracket,
+	deprecated=True
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_current_bracket(
@@ -341,7 +341,7 @@ async def get_current_bracket(
 					"start": start_dt,
 					"end": end_dt
 				}
-		date += timedelta(days = 1)
+		date += timedelta(days=1)
 
 	return {
 		"bracket": bracket
@@ -349,13 +349,13 @@ async def get_current_bracket(
 
 @router.get(
 	"/{clanId}",
-	summary = "Gets data about the given squadron",
-	response_model = ClanModel
+	summary="Gets data about the given squadron",
+	response_model=ClanModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_clan(
 	request: faRequest,
 	user: ServerBearer,
-	clanId: Annotated[int, Path(title = "The squadron's ID")],
+	clanId: Annotated[int, Path(title="The squadron's ID")],
 ):
 	return await getClan(user, clanId)

@@ -20,7 +20,7 @@ class User:
 	def __init__(self, login: LoginEntry):
 		self.login = login
 
-	@dataclass(frozen = True, slots = True)
+	@dataclass(frozen=True, slots=True)
 	class Order:
 		class Type(StrEnum):
 			BUY = "buy"
@@ -32,29 +32,29 @@ class User:
 		pairId: int
 		price: float
 		timestamp: datetime
-		amount: int = field(default = 1)
+		amount: int = field(default=1)
 
 		@classmethod
 		def from_dict(cls, obj: dict[str, Any], login: LoginEntry):
 			return cls(
-				LOGIN = login,
-				market_hash = obj["market"],
-				id = int(obj["id"]),
-				type = cls.Type[obj["type"]],
-				pairId = int(obj["pairId"]),
-				price = int(obj["localPrice"])/10000,
-				timestamp = datetime.fromtimestamp(obj["time"], UTC),
-				amount = int(obj["amount"])
+				LOGIN=login,
+				market_hash=obj["market"],
+				id=int(obj["id"]),
+				type=cls.Type[obj["type"]],
+				pairId=int(obj["pairId"]),
+				price=int(obj["localPrice"])/10000,
+				timestamp=datetime.fromtimestamp(obj["time"], UTC),
+				amount=int(obj["amount"])
 			)
 
 		async def cancel(self) -> bool:
 			data = await Request.send_template(
 				self.LOGIN,
 				"cancel_order",
-				transactid = 1,
-				reqstamp = int(datetime.now(UTC).timestamp()),
-				pairId = self.pairId,
-				orderId = self.id
+				transactid=1,
+				reqstamp=int(datetime.now(UTC).timestamp()),
+				pairId=self.pairId,
+				orderId=self.id
 			)
 			if "response" in data:
 				return data["response"].get("success", False)
@@ -70,7 +70,7 @@ class User:
 				"amount": self.amount
 			}
 
-	@dataclass(slots = True)
+	@dataclass(slots=True)
 	class InventoryItem:
 		class SellData(TypedDict):
 			item: str
@@ -100,22 +100,22 @@ class User:
 			classData: dict[str, Any] = itemData["class"][0]
 
 			return cls(
-				LOGIN = user,
-				commodity = assetData.get("commodity") or False,
-				description = assetData["descriptions"][0]["value"],
-				icon_url = assetData.get("icon_url"),
-				icon_url_large = assetData.get("icon_url_large"),
-				hash = assetData.get("market_hash_name"),
-				name = assetData.get("market_name"),
-				display_name = assetData.get("name"),
-				tags = assetData.get("tags", []),
-				marketable = assetData.get("marketable", False),
-				type = assetData.get("type", None),
-				name_color = assetData.get("name_color"),
-				class_name = classData["name"],
-				class_value = classData["value"],
-				ids = [int(itemData["id"]),],
-				contextid = context
+				LOGIN=user,
+				commodity=assetData.get("commodity") or False,
+				description=assetData["descriptions"][0]["value"],
+				icon_url=assetData.get("icon_url"),
+				icon_url_large=assetData.get("icon_url_large"),
+				hash=assetData.get("market_hash_name"),
+				name=assetData.get("market_name"),
+				display_name=assetData.get("name"),
+				tags=assetData.get("tags", []),
+				marketable=assetData.get("marketable", False),
+				type=assetData.get("type", None),
+				name_color=assetData.get("name_color"),
+				class_name=classData["name"],
+				class_value=classData["value"],
+				ids=[int(itemData["id"]),],
+				contextid=context
 			)
 
 		async def sell(self, price: Decimal | float, count: int, anonymous: bool = False) -> tuple[SellData]:
@@ -135,15 +135,15 @@ class User:
 				resp = await Request.send_template(
 					self.LOGIN,
 					"cln_market_sell",
-					transactid = randint(10**6, 10**15),
-					reqstamp = dtToTimestampMs(datetime.now(UTC)),
-					assetid = id,
-					amount = 1,
-					price = price,
-					seller_should_get = seller_should_get,
-					agree_stamp = agree_stamp,
-					privateMode = anonymous,
-					contextid = self.contextid
+					transactid=randint(10**6, 10**15),
+					reqstamp=dtToTimestampMs(datetime.now(UTC)),
+					assetid=id,
+					amount=1,
+					price=price,
+					seller_should_get=seller_should_get,
+					agree_stamp=agree_stamp,
+					privateMode=anonymous,
+					contextid=self.contextid
 				)
 				success = resp.get("response", {}).get("success", False)
 				if success:
@@ -174,7 +174,7 @@ class User:
 				"count": len(self.ids),
 			}
 
-	@dataclass(slots = True)
+	@dataclass(slots=True)
 	class MarketItem:
 		hash_name: str
 		name: str
@@ -203,32 +203,32 @@ class User:
 					tags[key] = value
 
 			return cls(
-				hash_name = data["hash_name"],
-				name = data["name"],
-				commodity = data.get("commodity") or False,
-				icon = data["icon"],
-				buy_price = data["buy_price"] / 100000000,
-				buy_orders = data["buy_depth"],
-				sell_price = data["price"] / 100000000,
-				sell_orders = data["depth"],
-				tags = tags,
-				className = data["asset_class"][0]["name"],
-				classValue = data["asset_class"][0]["value"]
+				hash_name=data["hash_name"],
+				name=data["name"],
+				commodity=data.get("commodity") or False,
+				icon=data["icon"],
+				buy_price=data["buy_price"] / 100000000,
+				buy_orders=data["buy_depth"],
+				sell_price=data["price"] / 100000000,
+				sell_orders=data["depth"],
+				tags=tags,
+				className=data["asset_class"][0]["name"],
+				classValue=data["asset_class"][0]["value"]
 			)
 		@classmethod
 		def from_assetdata(cls, assetData:dict[str, Any], ordersData: dict[str, Any], classValues: dict[str, str]):
 			return cls(
-				hash_name = assetData["market_hash_name"],
-				name = assetData["market_name"],
-				commodity = assetData.get("commodity") or False,
-				icon = assetData.get("icon_url_large", assetData.get("icon_url", None)),
-				buy_price = max((i[0] for i in ordersData.get("BUY", [])), default = 0) / 10000,
-				buy_orders = ordersData["depth"].get("BUY", 0),
-				sell_price = min((i[0] for i in ordersData.get("SELL", [])), default = 0) / 10000,
-				sell_orders = ordersData["depth"].get("SELL", 0),
-				tags = {i["category"]:i["internal_name"] for i in assetData.get("tags", [])},
-				className = classValues[0]["name"],
-				classValue = classValues[0]["value"]
+				hash_name=assetData["market_hash_name"],
+				name=assetData["market_name"],
+				commodity=assetData.get("commodity") or False,
+				icon=assetData.get("icon_url_large", assetData.get("icon_url", None)),
+				buy_price=max((i[0] for i in ordersData.get("BUY", [])), default=0) / 10000,
+				buy_orders=ordersData["depth"].get("BUY", 0),
+				sell_price=min((i[0] for i in ordersData.get("SELL", [])), default=0) / 10000,
+				sell_orders=ordersData["depth"].get("SELL", 0),
+				tags={i["category"]:i["internal_name"] for i in assetData.get("tags", [])},
+				className=classValues[0]["name"],
+				classValue=classValues[0]["value"]
 			)
 
 		async def to_json(self):
@@ -245,9 +245,9 @@ class User:
 			data = await Request.send_template(
 				user,
 				"cln_market_search",
-				count = count,
-				skip = count*page,
-				text = name
+				count=count,
+				skip=count*page,
+				text=name
 			)
 			if "response" in data:
 				data:list[dict[str, Any]] = data["response"]["assets"]
@@ -264,7 +264,7 @@ class User:
 			hashData = await Request.send_template(
 				user,
 				"cln_market_get_asset_class",
-				name = itemHash
+				name=itemHash
 			)
 			if "response" not in hashData or "asset_class" not in hashData["response"]:
 				raise HTTPException(status.HTTP_404_NOT_FOUND, "Item not found")
@@ -276,13 +276,13 @@ class User:
 				Request.send_template(
 					user,
 					"GetAssetClassInfo",
-					class_name0 = hashData[0]["name"],
-					class_value0 = hashData[0]["value"]
+					class_name0=hashData[0]["name"],
+					class_value0=hashData[0]["value"]
 				),
 				Request.send_template(
 					user,
 					"cln_books_brief",
-					market_name = itemHash
+					market_name=itemHash
 				)
 			)
 
@@ -323,7 +323,7 @@ class User:
 			contexts = await Request.send_template(
 				self.login,
 				"GetContexts",
-				session = session
+				session=session
 			)
 			if "result" not in contexts or not contexts["result"].get("success", False):
 				raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Could not get contexts")
@@ -331,8 +331,8 @@ class User:
 				ctx_data = await Request.send_template(
 					self.login,
 					"GetContextContents",
-					session = session,
-					contextid = context["id"]
+					session=session,
+					contextid=context["id"]
 				)
 				if "result" not in ctx_data:
 					continue
@@ -340,9 +340,9 @@ class User:
 					item_data = await Request.send_template(
 						self.login,
 						"GetAssetClassInfo",
-						session = session,
-							class_name0 = item["class"][0]["name"],
-							class_value0 = item["class"][0]["value"]
+						session=session,
+							class_name0=item["class"][0]["name"],
+							class_value0=item["class"][0]["value"]
 					)
 					if "result" not in item_data:
 						continue
@@ -368,7 +368,7 @@ class User:
 			if remaining <= 0:
 				break
 			take = min(len(item.ids), remaining)
-			sold.extend(await item.sell(price = price, count = take, anonymous = anonymous))
+			sold.extend(await item.sell(price=price, count=take, anonymous=anonymous))
 			remaining -= take
 
 		return tuple(sold)
@@ -378,13 +378,13 @@ class User:
 		resp = await Request.send_template(
 			self.login,
 			"cln_market_buy",
-			transactid = randint(10**6, 10**15),
-			reqstamp = dtToTimestampMs(datetime.now(UTC)),
-			market_name = item_hash,
-			amount = count,
-			price = int(price*10000),
-			agree_stamp = agree_stamp,
-			privateMode = anonymous
+			transactid=randint(10**6, 10**15),
+			reqstamp=dtToTimestampMs(datetime.now(UTC)),
+			market_name=item_hash,
+			amount=count,
+			price=int(price*10000),
+			agree_stamp=agree_stamp,
+			privateMode=anonymous
 		)
 		if "response" not in resp:
 			raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "An unexpected error occurred")
@@ -405,5 +405,5 @@ class User:
 		return await Request.send_template(
 			self.login,
 			"cln_market_get_asset_class",
-			name = hash
+			name=hash
 		)

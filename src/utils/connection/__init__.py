@@ -108,7 +108,7 @@ class Request:
 	) -> "Request":
 		if remove_keys is None:
 			remove_keys = set()
-		if user.entry is not None and user.entry.timeLeft() <= timedelta(minutes = 30):
+		if user.entry is not None and user.entry.timeLeft() <= timedelta(minutes=30):
 			await user.entry.refresh()
 		if template not in TEMPLATES:
 			raise ValueError(f"Unknown template '{template}'. Available: {TEMPLATES}")
@@ -126,14 +126,14 @@ class Request:
 			raise RuntimeError(f"No action provided for template {template}")
 
 		self = cls(
-			body = body,
-			headers = headers,
-			user = user,
-			host = tpl.get("host", None),
-			method = tpl.get("method", "POST"),
-			action = action,
-			session = session,
-			template_name = template
+			body=body,
+			headers=headers,
+			user=user,
+			host=tpl.get("host", None),
+			method=tpl.get("method", "POST"),
+			action=action,
+			session=session,
+			template_name=template
 		)
 		await self.add_auth_headers()
 		for key, value in data.items():
@@ -151,7 +151,7 @@ class Request:
 
 	@staticmethod
 	async def send_template(user:LoginEntry, template: str, /, *, session:ClientSession|None = None, remove_keys: set[str] | None = None, **data:str|dict[str, Any]) -> dict:
-		cls = await Request.from_template(user, template, session = session, remove_keys = remove_keys, **data)
+		cls = await Request.from_template(user, template, session=session, remove_keys=remove_keys, **data)
 		return await cls.send()
 
 	def replace(self, key: str, value: Any):
@@ -174,7 +174,7 @@ class Request:
 	async def add_auth_headers(self):
 		if self.user.entry is not None:
 			authTimeLeft = self.user.entry.timeLeft()
-			if authTimeLeft <= timedelta(minutes = 30):
+			if authTimeLeft <= timedelta(minutes=30):
 				await self.user.entry.refresh()
 		if "Authorization" in self.body:
 			self.body["Authorization"] = f"Bearer {self.user.jwt}"
@@ -244,7 +244,7 @@ class Request:
 			case _:
 				raise NotImplementedError(f"Content-Type value '{self.headers["Content-Type"]}' not implemented")
 
-		async with Network.request(self.method.upper(), self.url, Network.ReturnType.BIN, session = self.session, **kwargs) as resp:
+		async with Network.request(self.method.upper(), self.url, Network.ReturnType.BIN, session=self.session, **kwargs) as resp:
 			response = await self._decode(resp)
 
 		return response

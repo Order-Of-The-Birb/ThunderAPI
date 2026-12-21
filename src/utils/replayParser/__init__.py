@@ -33,35 +33,35 @@ class Replay(dict):
 				overshot = False
 				while True:
 					url = f"https://wt-replays-cdnnow.cdn.gaijin.net/{replay_id}/{wrpl_num:04d}.wrpl"
-					async with Network.head(url, session = session) as r:
+					async with Network.head(url, session=session) as r:
 						if r.status == 429:
 							if wait_time == 60:
-								raise HTTPException(429, detail = "Replay server rate limit exceeded. Please try again later.")
+								raise HTTPException(429, detail="Replay server rate limit exceeded. Please try again later.")
 							await sleep(wait_time)
 							wait_time = min(wait_time * 2, 60) # Exponential backoff, max 60 seconds
 							continue
 						wait_time = 1 # Reset wait time on successful request
 						if r.status == 404:
 							if wrpl_num == 0:
-								raise HTTPException(404, detail = "Replay could not be found")
+								raise HTTPException(404, detail="Replay could not be found")
 							wrpl_num -= 1
 							overshot = True
 							continue
 
 						if r.status >= 400:
-							raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail = "Replay server gave an error")
+							raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Replay server gave an error")
 
 						if overshot:
 							break
 						wrpl_num += 5 # Step by 5 to speed up lookup on larger replays (eg. 3 hour long simulator -> 240 parts)
 
 				try:
-					async with Network.get(f"https://wt-replays-cdnnow.cdn.gaijin.net/{replay_id}/{wrpl_num:04d}.wrpl", Network.ReturnType.BIN, session = session) as r:
+					async with Network.get(f"https://wt-replays-cdnnow.cdn.gaijin.net/{replay_id}/{wrpl_num:04d}.wrpl", Network.ReturnType.BIN, session=session) as r:
 						return await ReplayParser.from_replay(r)
 				except ClientResponseError as e:
 					if e.status == 429:
-						raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail = "Replay server rate limit exceeded. Please try again later.") from e
-					raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail = "Replay server gave an error") from e
+						raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail="Replay server rate limit exceeded. Please try again later.") from e
+					raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Replay server gave an error") from e
 
 		#endregion
 		#region Parse gaijin JSON to proper JSON

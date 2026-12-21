@@ -104,7 +104,7 @@ def battle_mode_name(chapter_name: str, mission_name: str) -> str:
 	if mode is not None:
 		return mode
 	mission = mission_name.lower()
-	for token in sorted(MISSION_MODES, key = len, reverse = True):
+	for token in sorted(MISSION_MODES, key=len, reverse=True):
 		if mission.endswith(f"_{token}") or f"_{token}_" in mission:
 			return MISSION_MODES[token]
 	_logger.warning(f"Unknown battle mode values given: \n\t{chapter_name =}\n\t{mission_name =}")

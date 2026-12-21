@@ -54,7 +54,7 @@ class _ReplayHeader:
 	def __init__(self, data: bytes):
 		if len(data) < 1234: # ReplayHeader is a fixed 1234 byte struct
 			raise HTTPException(status.HTTP_425_TOO_EARLY, "Replay hasn't ended yet, or is not parseable for some reason")
-		fields = sorted(ReplayStructure, key = lambda f: f.value[0]) # Sort by index
+		fields = sorted(ReplayStructure, key=lambda f: f.value[0]) # Sort by index
 		offset = 0
 		for field in fields:
 			field_values = field.value
@@ -74,7 +74,7 @@ class _ReplayHeader:
 			elif field_type in [ByteSizes.uint8, ByteSizes.uint16, ByteSizes.uint32, ByteSizes.uint64]:
 				value = int.from_bytes(data[offset:offset+size], "little")
 			elif field_type is ByteSizes.int32:
-				value = int.from_bytes(data[offset:offset+size], "little", signed = True)
+				value = int.from_bytes(data[offset:offset+size], "little", signed=True)
 			elif field_type is ByteSizes.padding:
 				offset += size
 				continue
