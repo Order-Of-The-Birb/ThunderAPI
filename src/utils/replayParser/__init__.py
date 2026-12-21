@@ -70,6 +70,8 @@ class Replay(dict):
 		if resultsData is None:
 			raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Could not parse replay")
 
+
+
 		self.update({
 			"status": "OK",
 			"matchId": resultsData.header.session_id,
@@ -81,7 +83,7 @@ class Replay(dict):
 				"difficulty": difficulty_name(resultsData.header.difficulty),
 				"battleType": resultsData.header.chapter_name,
 				"mode": battle_mode_name(resultsData.header.chapter_name, resultsData.header.mission_name),
-				"gameVersion": resultsData.header.game_version,
+				"gameVersion": self._decode_version(resultsData.header.game_version),
 				"weather": resultsData.header.weather,
 				"gameTypeName": game_type_name(resultsData.header.game_type),
 				"killLimit": resultsData.header.kill_limit,
@@ -175,3 +177,10 @@ class Replay(dict):
 		replay_id = f"{replay_id:016x}"
 		entry = await Cache.CACHES["replay"].get(replay_id)
 		return entry.obj if entry is not None else None
+
+	@staticmethod
+	def _decode_version(version: int) -> str:
+		return ".".join(
+			str((version >> shift) & 0xFFFF)
+			for shift in (48, 32, 16, 0)
+		)

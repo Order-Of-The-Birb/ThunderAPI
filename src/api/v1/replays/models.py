@@ -150,8 +150,8 @@ class MatchModel(BaseModel):
 		description="Conventional game mode derived from the battle type, such as `domination` or `conquest`",
 		examples=["domination", "conquest", "battle"]
 	)
-	game_version: int = Field(
-		description="Client game version as a 64-bit integer",
+	game_version: IpString = Field(
+		description="Client game version string, such as `2.63.0.26`",
 		alias="gameVersion", serialization_alias="game_version"
 	)
 	weather: str = Field(
