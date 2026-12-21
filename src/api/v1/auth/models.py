@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 from api.v1.shared import IntString
 
+
 class Login: # /v1/login endpoint
 	class LoginResponse(BaseModel):
 		status: Literal["OK"] = "OK"

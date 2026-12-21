@@ -1,12 +1,11 @@
 import asyncio
-from aiohttp import ClientTimeout
 from datetime import UTC, datetime, time
 from logging import getLogger as _gL
 from re import IGNORECASE
 from re import search as re_search
 from typing import Any
 
-from aiohttp import ClientResponseError
+from aiohttp import ClientResponseError, ClientTimeout
 from bs4 import BeautifulSoup
 from fastapi import HTTPException, status
 
