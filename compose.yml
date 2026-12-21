@@ -11,3 +11,11 @@ services:
     ports:
       - "${HOST}:${PORT}:8000"
     restart: unless-stopped
+
+networks:
+    default:
+        driver: bridge
+        ipam:
+            config:
+                - subnet: "172.18.0.0/24"
+                  gateway: 172.18.0.1
