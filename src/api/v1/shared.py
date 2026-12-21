@@ -92,6 +92,6 @@ FloatString = Annotated[
 ]
 VersionString = Annotated[
 	str,
-	StringConstraints(pattern=r"^[\d\.]+$"),
+	StringConstraints(pattern=r"^\d+(?:\.\d+)+$"),
 	Field(description="Game version as a string", examples=["2.63.0.26"])
 ]
