@@ -239,8 +239,8 @@ async def get_clan_logs(
 	request: faRequest,
 	user: OptionalAuth,
 	clanId: squadronId,
-	limit: Annotated[int, Query(title="The max ammount to get at once", gt=0, le=50)] = 10,
-	fromEntry: Annotated[str, Query(title="The last call's 'lastLog' value to begin searching from")] = None,
+	limit: Annotated[int, Query(title="The max amount to get at once", gt=0, le=50)] = 10,
+	fromEntry: Annotated[str, Query(title="The last call's 'last_log' value to begin searching from")] = None,
 ):
 	return await getLogs(user, clanId, limit, fromEntry)
 
