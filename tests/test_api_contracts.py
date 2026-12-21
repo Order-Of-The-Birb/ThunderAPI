@@ -16,7 +16,7 @@ from .helpers import response_provider
 
 @pytest.fixture
 def login_response():
-	return {"status": "OK", "jwt": "fixture-jwt", "token": "fixture-refresh", "user_id": 42, "token_exp": 3600}
+	return {"status": "OK", "jwt": "fixture-jwt", "token": "fixture-refresh", "user_id": "42", "token_exp": 3600}
 
 
 async def login(client, result):
