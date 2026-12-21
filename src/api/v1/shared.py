@@ -90,8 +90,8 @@ FloatString = Annotated[
 		examples=["0.005", "1.0", "4.3"]
 	),
 ]
-IpString = Annotated[
+VersionString = Annotated[
 	str,
-	StringConstraints(pattern=r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$"),
-	Field(description="IP address represented as a string", examples=["0.0.0.0", "192.168.0.1", "127.0.0.1"])
+	StringConstraints(pattern=r"^[\d\.]+$"),
+	Field(description="Game version as a string", examples=["2.63.0.26"])
 ]

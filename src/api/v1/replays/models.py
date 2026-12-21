@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from api.v1.shared import IntString, IpString
+from api.v1.shared import IntString, VersionString
 
 
 class SearchModel(BaseModel):
@@ -25,7 +25,7 @@ class SearchModel(BaseModel):
 		url: str
 		version: int
 		team_names: None = Field(alias="teamNames", serialization_alias="team_names")
-		game_version: IpString = Field(alias="gameVersion", serialization_alias="game_version")
+		game_version: VersionString = Field(alias="gameVersion", serialization_alias="game_version")
 		clan_battle: bool = Field(alias="clanBattle", serialization_alias="clan_battle")
 		is_completed: bool = Field(alias="isCompleted", serialization_alias="is_completed")
 		is_newbies: bool = Field(alias="isNewbies", serialization_alias="is_newbies")
@@ -150,7 +150,7 @@ class MatchModel(BaseModel):
 		description="Conventional game mode derived from the battle type, such as `domination` or `conquest`",
 		examples=["domination", "conquest", "battle"]
 	)
-	game_version: IpString = Field(
+	game_version: VersionString = Field(
 		description="Client game version string, such as `2.63.0.26`",
 		alias="gameVersion", serialization_alias="game_version"
 	)

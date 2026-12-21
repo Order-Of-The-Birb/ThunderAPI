@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query, Request, WebSocket, status
 from typing_extensions import Annotated
 
 from api.shared import limiter
-from api.v1.shared import IpString
+from api.v1.shared import VersionString
 from utils import newsManager
 from utils.news import NewsEntry
 
@@ -16,7 +16,7 @@ router = APIRouter(
 	responses={status.HTTP_404_NOT_FOUND: {"description": "Not found"}}
 )
 
-@router.get("/latestGameVersion", summary="Get latest game version", response_model=IpString)
+@router.get("/latestGameVersion", summary="Get latest game version", response_model=VersionString)
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "general")
 async def get_latest_game_ver(
 	request: Request,
