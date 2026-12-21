@@ -244,7 +244,7 @@ class Request:
 			case _:
 				raise NotImplementedError(f"Content-Type value '{self.headers["Content-Type"]}' not implemented")
 
-		async with Network.request(self.method.upper(), self.url, Network.ReturnType.BIN, session=self.session, **kwargs) as resp:
+		async with Network.request(self.method.upper(), self.url, Network.ReturnType.BIN, session = self.session, **kwargs) as resp:
 			response = await self._decode(resp)
 
 		return response

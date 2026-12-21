@@ -46,7 +46,7 @@ router = APIRouter(
 	responses = {
 		status.HTTP_409_CONFLICT: {"description": "User is already in a squadron"}
 	},
-	response_model=GenericEmptyResponse
+	response_model = GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def send_application(
@@ -70,7 +70,7 @@ async def send_application(
 	responses = {
 		status.HTTP_409_CONFLICT: {"description": "User is already accepted into the squadron. Use the `leave` endpoint instead"}
 	},
-	response_model=GenericEmptyResponse
+	response_model = GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def unsend_application(
@@ -90,7 +90,7 @@ async def unsend_application(
 @router.post(
 	"/leave",
 	summary = "Leaves the current squadron",
-	response_model=GenericEmptyResponse
+	response_model = GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def leave_squadron(
@@ -106,7 +106,7 @@ async def leave_squadron(
 @router.get(
 	"/applicants/{clanId}",
 	summary = "Gets the currently applying members",
-	response_model=list[ApplicantModel]
+	response_model = list[ApplicantModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_applicants(
@@ -133,7 +133,7 @@ async def get_applicants(
 			"description": "The given user is not an applicant"
 		}
 	},
-	response_model=GenericEmptyResponse
+	response_model = GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def accept_applicant(
@@ -161,7 +161,7 @@ async def accept_applicant(
 		status.HTTP_404_NOT_FOUND: {"description":"Applicant could not be found"},
 		status.HTTP_403_FORBIDDEN: {"description":"You do not have permission to reject applicants"}
 	},
-	response_model=GenericEmptyResponse
+	response_model = GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def reject_applicant(
@@ -190,7 +190,7 @@ async def reject_applicant(
 		status.HTTP_200_OK: {"model": GenericEmptyResponse},
 		status.HTTP_403_FORBIDDEN: {"description": "You do not have the required permissions"}
 	},
-	response_model=GenericEmptyResponse
+	response_model = GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def change_role(
@@ -212,7 +212,7 @@ async def change_role(
 	"/kick/{userId}",
 	summary = "Kicks the given user",
 	description = "Requires either `Officer`, `Deputy` or `Commander` rank to remove someone else",
-	response_model=GenericEmptyResponse
+	response_model = GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def kick_member(
@@ -232,7 +232,7 @@ async def kick_member(
 @router.get(
 	"/logs/{clanId}",
 	summary = "Gets the squadron logs",
-	response_model=LogsModel
+	response_model = LogsModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_clan_logs(
@@ -247,7 +247,7 @@ async def get_clan_logs(
 @router.get(
 	"/search",
 	summary = "Search for squadron",
-	response_model=list[ClanSearchResultModel]
+	response_model = list[ClanSearchResultModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_clan_search(
@@ -263,7 +263,7 @@ async def get_clan_search(
 @router.get(
 	"/leaderboard",
 	summary = "Gets the leaderboard of squadrons.",
-	response_model=list[ClanLeaderboardModel]
+	response_model = list[ClanLeaderboardModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_clan_leaderboard(
@@ -280,7 +280,7 @@ async def get_clan_leaderboard(
 	responses = {
 		404: {"description": "Clan not found"}
 	},
-	response_model=ClanLeaderboardModel
+	response_model = ClanLeaderboardModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_clan_leaderboard_position(
@@ -299,8 +299,8 @@ async def get_clan_leaderboard_position(
 	"/sqb",
 	summary = "Returns the current season's SQB/SRB battle rating brackets",
 	description = "Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
-	response_model=tuple[SQBTimeBracket, ...],
-	deprecated=True
+	response_model = tuple[SQBTimeBracket, ...],
+	deprecated = True
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_brackets(
@@ -312,8 +312,8 @@ async def get_brackets(
 	"/sqb/current",
 	summary = "Returns the current SQB/SRB bracket, and if one is open, also returns it's start and end time. If currently there is no open timebracket, it returns the next bracket's start and end",
 	description = "Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
-	response_model=CurrentSQBBracket,
-	deprecated=True
+	response_model = CurrentSQBBracket,
+	deprecated = True
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_current_bracket(
@@ -350,7 +350,7 @@ async def get_current_bracket(
 @router.get(
 	"/{clanId}",
 	summary = "Gets data about the given squadron",
-	response_model=ClanModel
+	response_model = ClanModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_clan(

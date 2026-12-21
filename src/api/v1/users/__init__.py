@@ -21,7 +21,7 @@ router = APIRouter(
 @router.get(
 	"/terse",
 	summary = "Get several users by ID",
-	response_model=dict[str, TerseReturnModel]
+	response_model = dict[str, TerseReturnModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "users")
 async def get_users_terse_info(
@@ -41,7 +41,7 @@ async def get_users_terse_info(
 	"/search/{nick}",
 	summary = "Get users by name",
 	responses = {},
-	response_model=dict[str, TerseReturnModel]
+	response_model = dict[str, TerseReturnModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "users")
 async def get_users_search(
@@ -77,7 +77,7 @@ async def get_self_meta(
 @router.get(
 	"/{userid}/meta",
  	summary = "Gets metadata about a user",
-	response_model=getUserDirect.metaModel
+	response_model = getUserDirect.metaModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "users")
 async def get_user_direct_meta(
@@ -94,21 +94,21 @@ async def get_user_direct_meta(
 @router.get(
 	"/{userid}/stats",
 	summary = "Gets per-vehicle statistics about a user",
-	response_model=dict[str, getUserDirect.statisticsModel.unitStatModel]
+	response_model = dict[str, getUserDirect.statisticsModel.unitStatModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "users")
 async def get_user_direct_stats(
 	request: faRequest,
 	user: ServerBearer,
 	userid: Annotated[int, Path(title = "The ID of the user to get information about", description = "The ID of the user to get information about", gt = 0)],
-	mode: Annotated[GamemodesEnum, Query(title="The gamemode to query the data for")]
+	mode: Annotated[GamemodesEnum, Query(title = "The gamemode to query the data for")]
 ):
 	return (await get_user(user, userid))["statistics"].get(mode, {})
 
 @router.get(
 	"/{userid}/countries",
 	summary = "Gets country data about a user",
-	response_model=dict[SIMPLE_COUNTRIES, getUserDirect.countriesModel]
+	response_model = dict[SIMPLE_COUNTRIES, getUserDirect.countriesModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "users")
 async def get_user_direct_countries(
@@ -124,7 +124,7 @@ async def get_user_direct_countries(
 	summary = "Gets a user's vehicle wishlist",
 	description = "Wishlists show premium and marketplace vehicles. If the account used for the lookup owns the wishlist, it also shows tech tree vehicles.",
 	openapi_extra = {"security": [{}]},
-	response_model=list[UserWishlistModel]
+	response_model = list[UserWishlistModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "users")
 async def get_user_wishlist(
@@ -139,7 +139,7 @@ async def get_user_wishlist(
 @router.get(
 	"/{userid}/summary",
 	summary = "Gets a summary of a user's statistics per-difficulty and per-vehicle type",
-	response_model=getUserDirect.summaryModel
+	response_model = getUserDirect.summaryModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "users")
 async def get_user_direct_summary(

@@ -68,9 +68,9 @@ class Authentication:
 		return await Authentication.get_server_auth(credentials)
 
 
-TokenBearer =	Annotated[LoginEntry, Depends(Authentication.get_auth)			]
-ServerBearer =	Annotated[LoginEntry, Depends(Authentication.get_server_auth)	]
-OptionalAuth =	Annotated[LoginEntry, Depends(Authentication.get_optional_auth)	]
+TokenBearer =  Annotated[LoginEntry, Depends(Authentication.get_auth)			]
+ServerBearer = Annotated[LoginEntry, Depends(Authentication.get_server_auth)	]
+OptionalAuth = Annotated[LoginEntry, Depends(Authentication.get_optional_auth)	]
 
 IntString = Annotated[
 	str,

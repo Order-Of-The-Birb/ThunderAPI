@@ -211,7 +211,7 @@ async def get_sqb_brackets() -> tuple[dict[str, datetime|float]]:
 	# Forum closure timeline
 	# 2026-12-28 - Forum goes read-only, meaning SQB information is valid until 2026-12-31
 	# 2027-02-08 - Forum shuts down for good
-	if datetime.now(UTC) > datetime(year=2026, month=12, day=31, tzinfo=UTC):
+	if datetime.now(UTC) > datetime(year = 2026, month = 12, day = 31, tzinfo = UTC):
 		raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The forums are now unusable for retrieving this data. Try again in a few days")
 	async def get_brackets():
 		try:
@@ -221,7 +221,7 @@ async def get_sqb_brackets() -> tuple[dict[str, datetime|float]]:
 				headers = {
 					"User-Agent": "Thunderapi/1.0"
 				},
-				timeout=30
+				timeout = 30
 			) as resp:
 				document = BeautifulSoup(resp, "lxml")
 		except ClientResponseError as e:

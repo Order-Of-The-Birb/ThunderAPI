@@ -73,7 +73,7 @@ class LanguagesCompat(StrEnum):
 
 @router.get(
 	"/{unit}/localization",
-	response_model=LocalizationModel
+	response_model = LocalizationModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "units")
 async def localize_unit(

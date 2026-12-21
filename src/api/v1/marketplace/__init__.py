@@ -22,7 +22,7 @@ router = APIRouter(
 @router.post(
 	"/orders/{orderId}/cancel",
 	summary = "Cancels an order",
-	response_model=GenericEmptyResponse
+	response_model = GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def cancel_order(
@@ -39,7 +39,7 @@ async def cancel_order(
 @router.get(
 	"/orders/{orderId}",
 	summary = "Gets information about an order",
-	response_model=Models.OrderModel
+	response_model = Models.OrderModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_order(
@@ -57,7 +57,7 @@ async def get_order(
 	responses = {
 		status.HTTP_200_OK: {"model": list[Models.OrderModel]}
 	},
-	response_model=list[Models.OrderModel]
+	response_model = list[Models.OrderModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_orders(
@@ -69,7 +69,7 @@ async def get_orders(
 @router.get(
 	"/inventory",
 	summary = "Gets the account's inventory contents",
-	response_model=list[Models.InventoryItemModel]
+	response_model = list[Models.InventoryItemModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def getInventory(
@@ -84,7 +84,7 @@ async def getInventory(
 @router.get(
 	"/balance",
 	summary = "Gets the account's balance",
-	response_model=Models.BalanceModel
+	response_model = Models.BalanceModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_balance(
@@ -98,7 +98,7 @@ async def get_balance(
 	responses = {
 		status.HTTP_200_OK: {"model": list[Models.ItemModel]}
 	},
-	response_model=list[Models.ItemModel]
+	response_model = list[Models.ItemModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def searchItem(
@@ -113,7 +113,7 @@ async def searchItem(
 @router.get(
 	"/{itemHash}/history",
 	summary = "Retrieves marketplace history data about the given item",
-	response_model=Models.OrderHistoryModel
+	response_model = Models.OrderHistoryModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_item_history(
@@ -151,7 +151,7 @@ async def get_item_history(
 @router.get(
 	"/{itemHash}/orders",
 	summary = "Retrieves marketplace data about the given item",
-	response_model=Models.OrdersModel
+	response_model = Models.OrdersModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_item_orders(
@@ -178,7 +178,7 @@ async def get_item_orders(
 @router.get(
 	"/{itemHash}/view",
 	summary = "Views the item ingame",
-	response_model=GenericEmptyResponse
+	response_model = GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def view_item(
@@ -222,13 +222,13 @@ async def view_item(
 		status.HTTP_400_BAD_REQUEST: {"description": "Count is too high"},
 		status.HTTP_404_NOT_FOUND: {"description": "Item could not be found in the inventory"}
 	},
-	response_model=list[Models.SellModel]
+	response_model = list[Models.SellModel]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def sell_item(
 	request: faRequest, user: TokenBearer,
 	itemHash: Annotated[str, Path(description = "The item's hash value")],
-	price: Annotated[Decimal, Query(description = "The price in GJN to sell for (Includes gaijin's fee, not the value you get)", ge = 0.1, le = 2000, decimal_places=2)],
+	price: Annotated[Decimal, Query(description = "The price in GJN to sell for (Includes gaijin's fee, not the value you get)", ge = 0.1, le = 2000, decimal_places = 2)],
 	count: Annotated[int, Query(description = "The amount to sell at once", gt = 0)] = 1,
 	anonymous: Annotated[bool, Query(description = "Appear as an anonymous seller")] = False
 ):
@@ -243,13 +243,13 @@ async def sell_item(
 		status.HTTP_403_FORBIDDEN: {"description": "Not enough funds"},
 		status.HTTP_404_NOT_FOUND: {"description": "The given item doesn't exist"}
 	},
-	response_model=GenericEmptyResponse
+	response_model = GenericEmptyResponse
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def buy_item(
 	request: faRequest, user: TokenBearer,
 	itemHash: Annotated[str, Path(description = "The item's hash value")],
-	price: Annotated[Decimal, Query(description = "The price in GJN to buy for", ge = 0.1, le = 2000, decimal_places=2)],
+	price: Annotated[Decimal, Query(description = "The price in GJN to buy for", ge = 0.1, le = 2000, decimal_places = 2)],
 	count: Annotated[int, Query(description = "The amount to buy", gt = 0)] = 1,
 	anonymous: Annotated[bool, Query(description = "Appear as an anonymous buyer")] = False
 ):
@@ -258,7 +258,7 @@ async def buy_item(
 @router.get(
 	"/{itemHash}",
 	summary = "Gets metadata about the given item",
-	response_model=Models.ItemModel
+	response_model = Models.ItemModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "trade")
 async def get_item(

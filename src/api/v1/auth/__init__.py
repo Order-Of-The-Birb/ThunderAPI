@@ -28,7 +28,7 @@ router = APIRouter(
 		status.HTTP_408_REQUEST_TIMEOUT: {"description": "Account has Two Factor Authentication, and authentication timed out"},
 		status.HTTP_429_TOO_MANY_REQUESTS: {"description": "Rate limit exceeded. Please wait a bit before trying again."},
 	},
-	response_model=Login.LoginResponse
+	response_model = Login.LoginResponse
 )
 @limiter.limit(getenv("LOGIN_RATE_LIMIT", "5/minute"))
 async def login_post(
@@ -49,7 +49,7 @@ async def login_post(
 		status.HTTP_401_UNAUTHORIZED: {"model": LoginToken.LoginFailResponse, "description": "Invalid token provided. The token is either expired or invalid."},
 		status.HTTP_429_TOO_MANY_REQUESTS: {"description": "Rate limit exceeded. Please wait a bit before trying again."}
 	},
-	response_model=LoginToken.LoginTokenResponse
+	response_model = LoginToken.LoginTokenResponse
 )
 @limiter.limit(getenv("LOGIN_RATE_LIMIT", "5/minute"))
 async def login_token(
@@ -65,10 +65,10 @@ async def login_token(
 @router.post(
 	"/answer-2fa",
 	summary = "Provide 2FA code to finish login in case of a 2FA account without Gaijin Pass",
-	responses={
+	responses = {
 		status.HTTP_200_OK: {"model": Login.LoginResponse, "description": "Successful 2FA Authentication"}
 	},
-	response_model=Login.LoginResponse
+	response_model = Login.LoginResponse
 )
 @limiter.limit(getenv("LOGIN_RATE_LIMIT", "5/minute"))
 async def answer_2fa(
@@ -83,7 +83,7 @@ async def answer_2fa(
 @router.delete(
 	"/remove",
 	summary = "Removes your login entry from our system",
-	response_model=GenericEmptyResponse
+	response_model = GenericEmptyResponse
 )
 @limiter.limit(getenv("LOGIN_RATE_LIMIT", "5/minute"))
 async def remove_login(

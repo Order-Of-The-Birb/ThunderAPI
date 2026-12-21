@@ -359,7 +359,7 @@ class Sensor:
 			else:
 				targetTypeId.append(cls._targetTypeId.from_json(v))
 
-		self =  cls(
+		self = cls(
 			data["type"],
 			name,
 			data.get("name"),
