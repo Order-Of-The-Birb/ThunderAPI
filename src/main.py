@@ -128,7 +128,7 @@ async def lifespan(app: FastAPI):
 debug = int(getenv("DEBUG_MODE", "0")) == 1
 app = FastAPI(
 	title = "ThunderAPI",
-	description = "API to retrieve War Thunder data.",
+	description = "API to retrieve War Thunder data. [Privacy policy](/privacy).",
 	version = "1.0.0",
 	openapi_tags = tags_metadata,
 	lifespan = lifespan,

@@ -6,6 +6,7 @@ from re import IGNORECASE
 from re import search as re_search
 from typing import Any
 
+from aiohttp import ClientResponseError
 from bs4 import BeautifulSoup
 from fastapi import HTTPException, status
 
@@ -226,6 +227,15 @@ async def get_sqb_brackets() -> tuple[dict[str, datetime|float]]:
 				document = BeautifulSoup(resp, "lxml")
 		except ClientTimeout as e:
 			raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "") from e
+				timeout=30
+			) as resp:
+				document = BeautifulSoup(resp, "lxml")
+		except ClientResponseError as e:
+			if e.status == 404:
+				# Announced forums shutdown
+				# See: https://warthunder.com/en/news/10366-the-war-thunder-forum-closure-en
+				raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not retrieve SQB brackets due to forum closure") from e
+			raise
 
 		post = document.select_one("div.topic-body.crawler-post")
 		meta = post.select_one("span.crawler-post-infos>meta[itemprop = 'dateModified']")
@@ -330,17 +340,13 @@ async def sanitizeApplicants(applicants:dict|list|None):
 	if isinstance(applicants, dict):
 		applicants = [applicants,]
 
-	async def _ip_to_geo(x: str) -> dict[str, Any] | None:
+	async def _ip_to_offset(x: str) -> int | None:
 		try:
 			geo = await asyncio.to_thread(lookup_city, x)
-			if geo is None:
+			if geo is None or not geo.location.time_zone:
 				return None
 
-			return {
-				"offset": await asyncio.to_thread(lookup_utc_offset, geo.location.time_zone),
-				"city": geo.city.name,
-				"country": geo.country.iso_code
-			}
+			return await asyncio.to_thread(lookup_utc_offset, geo.location.time_zone)
 		except Exception:
 			return None
 
@@ -349,7 +355,7 @@ async def sanitizeApplicants(applicants:dict|list|None):
 		dictUtil.KeyMod("nick", new_name = "nickname"),
 		dictUtil.KeyMod("comments", new_name = "comment", default = ""),
 		dictUtil.KeyMod("date", new_name = "timestamp"),
-		dictUtil.KeyMod("ip", new_name = "geo", convert = _ip_to_geo)
+		dictUtil.KeyMod("ip", new_name = "offset", convert = _ip_to_offset)
 	)
 
 	for i, applicant in enumerate(applicants):

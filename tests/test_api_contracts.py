@@ -154,7 +154,7 @@ async def test_replay_routes_parse_footer_and_share_cache(api_client, monkeypatc
 	payload = full.json()
 	assert payload["matchId"] == "171"
 	assert payload["match"]["map"] == "levels/fixture.bin"
-	assert payload["match"]["difficulty"] == "Realistic"
+	assert payload["match"]["difficulty"] == "realistic"
 	results = payload["results"]
 	assert results["spectators"] == results["team2"] == {}
 	assert list(results["team1"]) == ["42"]
