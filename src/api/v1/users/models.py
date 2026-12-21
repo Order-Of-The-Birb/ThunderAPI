@@ -78,12 +78,12 @@ class getUserDirect:
 	class summaryModel(BaseModel):
 		class summaryGameModeModel(BaseModel):
 			class vehicleModel(BaseModel):
-				time_played: int = Field(alias="timePlayed")
+				time_played: int = Field(alias="timePlayed", serialization_alias="time_played")
 				air_kills: int
 				ground_kills: int
 				naval_kills: int
 				respawns: int
-			missions_complete: int = Field(alias="missionsComplete")
+			missions_complete: int = Field(alias="missionsComplete", serialization_alias="missions_complete")
 			victories: int
 			fighter:vehicleModel
 			bomber: vehicleModel
@@ -128,15 +128,15 @@ class getUserDirect:
 
 	class countriesModel(BaseModel):
 		class maxRanksModel(BaseModel):
-			aircraft: int | None = Field(default=None, alias="Aircraft")
-			tank: int | None = Field(default=None, alias="Tank")
-			ship: int | None = Field(default=None, alias="Ship")
-			helicopter: int | None = Field(default=None, alias="Helicopter")
-			boat: int | None = Field(default=None, alias="Boat")
-			human: int | None = Field(default=None, alias="Human")
+			aircraft: int | None = Field(default=None, alias="Aircraft", serialization_alias="aircraft")
+			tank: int | None = Field(default=None, alias="Tank", serialization_alias="tank")
+			ship: int | None = Field(default=None, alias="Ship", serialization_alias="ship")
+			helicopter: int | None = Field(default=None, alias="Helicopter", serialization_alias="helicopter")
+			boat: int | None = Field(default=None, alias="Boat", serialization_alias="boat")
+			human: int | None = Field(default=None, alias="Human", serialization_alias="human")
 		max_ranks: maxRanksModel
-		num_units: int = Field(default=0, alias="numUnits")
-		num_elite_units: int = Field(default=0, alias="numEliteUnits")
+		num_units: int = Field(default=0, alias="numUnits", serialization_alias="num_units")
+		num_elite_units: int = Field(default=0, alias="numEliteUnits", serialization_alias="num_elite_units")
 		current_lineup: tuple[str, ...] = tuple()
 		units: tuple[str, ...] = tuple()
 
@@ -158,15 +158,15 @@ class getUserDirect:
 		id: IntString
 		rank: _playerLevelModel
 		clan: _clanDataModel | None = Field(default=None, exclude_if=lambda x: x is None)
-		num_elite_units: int = Field(alias="numEliteUnits")
-		penalty_status: str = Field(alias="penaltyStatus")
+		num_elite_units: int = Field(alias="numEliteUnits", serialization_alias="num_elite_units")
+		penalty_status: str = Field(alias="penaltyStatus", serialization_alias="penalty_status")
 	#summary: _summaryModel
 	#statistics: _statisticsModel
 	#countries: dict[SIMPLE_COUNTRIES, _countriesModel]
 
 class TerseReturnModel(BaseModel):
-	clan_name: str = Field(default=None, description="Name of the clan the user is in, if applicable", examples=["Order Of The Birb", ""], exclude_if=lambda x: x is None, alias="clanName")
-	clan_tag: str = Field(default=None, description="Clan tag of the clan the user is in, if applicable. Includes border. Key doesn't exist if user is not in a clan", examples=["┾PECK┿"], exclude_if=lambda x: x is None, alias="clanTag")
+	clan_name: str = Field(default=None, description="Name of the clan the user is in, if applicable", examples=["Order Of The Birb", ""], exclude_if=lambda x: x is None, alias="clanName", serialization_alias="clan_name")
+	clan_tag: str = Field(default=None, description="Clan tag of the clan the user is in, if applicable. Includes border. Key doesn't exist if user is not in a clan", examples=["┾PECK┿"], exclude_if=lambda x: x is None, alias="clanTag", serialization_alias="clan_tag")
 	username: str
 
 class UserWishlistModel(BaseModel):

@@ -59,7 +59,7 @@ class MemberModel(BaseModel):
 	joined_at: int
 
 class LogsModel(BaseModel):
-	last_log: str = Field(alias="lastLog")
+	last_log: str = Field(alias="lastLog", serialization_alias="last_log")
 	logs: list[ClanLogs]
 	class ClanLogs(BaseModel):
 		class _userEntry(BaseModel):
@@ -78,7 +78,7 @@ class LogsModel(BaseModel):
 		affected: _userEntry | None = Field(default=None, exclude_if=lambda x: x is None)
 		action: _action
 		admin: _userEntry | None = Field(default=None, exclude_if=lambda x: x is None)
-		role_change: _roleChange | None = Field(default=None, exclude_if=lambda x: x is None, alias="roleChange")
+		role_change: _roleChange | None = Field(default=None, exclude_if=lambda x: x is None, alias="roleChange", serialization_alias="role_change")
 
 class ClanLeaderboardModel(BaseModel):
 	class ClanStatsModel(BaseModel):
@@ -98,12 +98,12 @@ class ClanLeaderboardModel(BaseModel):
 
 class ClanModel(BaseModel):
 	class ClanSeasonRatingRewardsModel(BaseModel):
-		day: int | None = Field(default=None, alias="t", description="Days since epoch")
-		season_id: int | None = Field(default=None, alias="seasonId")
-		season_start_timestamp: int | None = Field(default=None, alias="seasonStartTimestamp")
-		season_end_timestamp: int | None = Field(default=None, alias="seasonEndTimestamp")
-		num_in_year: int | None = Field(default=None, alias="numInYear")
-		regalia_tags: str | None = Field(default=None, alias="regaliaTags")
+		timestamp: int | None = Field(default=None, alias="t", serialization_alias="timestamp")
+		season_id: int | None = Field(default=None, alias="seasonId", serialization_alias="season_id")
+		season_start_timestamp: int | None = Field(default=None, alias="seasonStartTimestamp", serialization_alias="season_start_timestamp")
+		season_end_timestamp: int | None = Field(default=None, alias="seasonEndTimestamp", serialization_alias="season_end_timestamp")
+		num_in_year: int | None = Field(default=None, alias="numInYear", serialization_alias="num_in_year")
+		regalia_tags: str | None = Field(default=None, alias="regaliaTags", serialization_alias="regalia_tags")
 
 	class astatModel(BaseModel):
 		deaths_hist: int | None = None
@@ -147,22 +147,22 @@ class ClanModel(BaseModel):
 	pos: int | None = None
 	id: IntString | None = None
 	autoaccept: bool | None = None
-	created_at: int | None = Field(default=None, alias="cdate")
+	created_at: int | None = Field(default=None, alias="cdate", serialization_alias="created_at")
 	changed_by_uid: IntString | None = None
 	changed_time: int | None = None
 	creator_uid: IntString | None = None
-	description: str | None = Field(default=None, alias="desc")
-	members_count: int | None = Field(default=None, alias="members_cnt")
+	description: str | None = Field(default=None, alias="desc", serialization_alias="description")
+	members_count: int | None = Field(default=None, alias="members_cnt", serialization_alias="members_count")
 	name: str | None = None
 	region: str | None = None
 	slogan: str | None = None
 	status: str | None = None
 	tag: str | None = None
-	clan_season_rating_rewards: ClanSeasonRatingRewardsModel | dict | None = Field(default=None, alias="clanSeasonRatingRewards")
+	clan_season_rating_rewards: ClanSeasonRatingRewardsModel | dict | None = Field(default=None, alias="clanSeasonRatingRewards", serialization_alias="clan_season_rating_rewards")
 	members: list[MemberModel] | None = None
 	membership_req: dict | None = None
 	astat: astatModel | None = None
-	clan_reward_rating_per_user: dict | None = Field(default=None, alias="clanRewardRatingPerUser_60")
+	clan_reward_rating_per_user: dict | None = Field(default=None, alias="clanRewardRatingPerUser_60", serialization_alias="clan_reward_rating_per_user")
 	applicants: list[ApplicantModel] | None = Field(default=None, exclude_if=lambda x: x is None)
 
 	model_config = ConfigDict(extra="allow")
