@@ -253,12 +253,12 @@ async def get_clan_logs(
 async def get_clan_search(
 	request: faRequest,
 	user: ServerBearer,
-	clanName: Annotated[str, Query(title = "Squadron name to look up")] = None,
-	clanTag: Annotated[str, Query(title = "Squadron tag to look up")] = None,
+	name: Annotated[str, Query(title = "Squadron name to look up")] = None,
+	tag: Annotated[str, Query(title = "Squadron tag to look up")] = None,
 	limit: Annotated[int, Query(title = "Amount of squadrons to return", gt = 0, lt = 50)] = 10,
 	page: Annotated[int, Query(title = "The page to display. Count starts from 0", ge = 0)] = 0,
 ):
-	return await searchClan(user, clanName = clanName, clanTag = clanTag, limit = limit, page = page)
+	return await searchClan(user, clanName = name, clanTag = tag, limit = limit, page = page)
 
 @router.get(
 	"/leaderboard",

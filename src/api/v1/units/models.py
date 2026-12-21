@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class LocalizationModel(BaseModel):
@@ -16,31 +16,31 @@ class EconomyByMode(BaseModel):
 
 class UnitEconomyModel(BaseModel):
 	price: int
-	requiredRP: int
-	trainCost: int
-	expertCost: int
-	aceCostGE: int
-	aceCostRP: int
-	repairTimeHrs: EconomyByMode
-	repairTimeHrsNoCrew: EconomyByMode
-	repairCost: EconomyByMode
-	repairCostPerMin: EconomyByMode
-	repairCostFullUpgraded: EconomyByMode | None
-	battleTimeAward: EconomyByMode
-	avgAward: EconomyByMode
-	rewardMultiplier: EconomyByMode
-	RpMultiplier: float
-	battleTime: EconomyByMode
+	required_rp: int = Field(alias="requiredRP")
+	train_cost: int = Field(alias="trainCost")
+	expert_cost: int = Field(alias="expertCost")
+	ace_cost_ge: int = Field(alias="aceCostGE")
+	ace_cost_rp: int = Field(alias="aceCostRP")
+	repair_time_hrs: EconomyByMode = Field(alias="repairTimeHrs")
+	repair_time_hrs_no_crew: EconomyByMode = Field(alias="repairTimeHrsNoCrew")
+	repair_cost: EconomyByMode = Field(alias="repairCost")
+	repair_cost_per_min: EconomyByMode = Field(alias="repairCostPerMin")
+	repair_cost_full_upgraded: EconomyByMode | None = Field(alias="repairCostFullUpgraded")
+	battle_time_award: EconomyByMode = Field(alias="battleTimeAward")
+	avg_award: EconomyByMode = Field(alias="avgAward")
+	reward_multiplier: EconomyByMode = Field(alias="rewardMultiplier")
+	rp_multiplier: float = Field(alias="RpMultiplier")
+	battle_time: EconomyByMode = Field(alias="battleTime")
 	rank: int
-	battleRating: EconomyByMode
+	battle_rating: EconomyByMode = Field(alias="battleRating")
 	country: str
-	unitClass: str
+	unit_class: str = Field(alias="unitClass")
 	speed: float | None
-	maxAmmo: int | None
-	maxFlightTimeMinutes: int | None
-	requiredUnit: str | None
-	crewCount: int | None
-	givesNationBonus: bool
+	max_ammo: int | None = Field(alias="maxAmmo")
+	max_flight_time_minutes: int | None = Field(alias="maxFlightTimeMinutes")
+	required_unit: str | None = Field(alias="requiredUnit")
+	crew_count: int | None = Field(alias="crewCount")
+	gives_nation_bonus: bool = Field(alias="givesNationBonus")
 	has_customizable_weapons: bool
-	turretSpeed: tuple[float, float] | None
-	hideUnlessOwned: bool
+	turret_speed: tuple[float, float] | None = Field(alias="turretSpeed")
+	hide_unless_owned: bool = Field(alias="hideUnlessOwned")
