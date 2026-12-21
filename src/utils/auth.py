@@ -51,9 +51,9 @@ if not USERS_DB.MACHINE_ID.exists():
 else:
 	_MACHINE_ID = USERS_DB.MACHINE_ID.read_text().strip()
 
-_CHALLENGE_LIFETIME = timedelta(minutes = 15)
+_CHALLENGE_LIFETIME = timedelta(minutes=15)
 
-@dataclass(slots = True)
+@dataclass(slots=True)
 class _Pending2FA:
 	password_hash: bytes
 	code: Future[str] | None
@@ -73,7 +73,7 @@ def _log_refresh_failure(account: str, error: object) -> None:
 		reason = "other login error"
 	_logger.debug("Gaijin rejected the %s token refresh (%s)", account, reason)
 
-@dataclass(slots = True, frozen = True)
+@dataclass(slots=True, frozen=True)
 class LoginEntry:
 	jwt: str
 	token: str
@@ -85,7 +85,7 @@ class UserAuth:
 	_auth_used_cache = {}
 	_auth_used_lock = Lock()
 
-	@dataclass(slots = True)
+	@dataclass(slots=True)
 	class Entry: # Short lived data class with some helper methods
 		_parent: UserAuth
 
@@ -97,7 +97,7 @@ class UserAuth:
 		uidHint: int # uidHint value for refresh and other auth calls
 		email:str # For contact purposes
 		requests_count: int = 0 # For token statistics (and to find abuse)
-		__saved:dict[str, str|int|datetime] = field(default_factory = dict) # Saved to file state, used for comparing what to change
+		__saved:dict[str, str|int|datetime] = field(default_factory=dict) # Saved to file state, used for comparing what to change
 
 		@classmethod
 		async def from_hash(cls, parent:"UserAuth", hash:str):
@@ -126,16 +126,16 @@ class UserAuth:
 			t = DbSchema.tokens
 			jwt = parent._dec(str(row[t.JWT]))
 			self = cls(
-				hashed = str(row[t.HASH]),
-				jwt = jwt,
-				expires = datetime.fromtimestamp(int(row[t.EXPIRES]), UTC),
-				user_token = parent._dec(str(row[t.USER_TOKEN])),
-				last_used = datetime.fromtimestamp(int(row[t.LAST_USED]), UTC),
-				requests_count = int(row[t.REQUESTS_CNT]),
-				uidHint = int(row[t.UID]),
-				email = str(row[t.EMAIL]),
+				hashed=str(row[t.HASH]),
+				jwt=jwt,
+				expires=datetime.fromtimestamp(int(row[t.EXPIRES]), UTC),
+				user_token=parent._dec(str(row[t.USER_TOKEN])),
+				last_used=datetime.fromtimestamp(int(row[t.LAST_USED]), UTC),
+				requests_count=int(row[t.REQUESTS_CNT]),
+				uidHint=int(row[t.UID]),
+				email=str(row[t.EMAIL]),
 
-				_parent = parent
+				_parent=parent
 			)
 
 			self.__saved = self.to_json()
@@ -157,8 +157,8 @@ class UserAuth:
 			async with Network.operation() as session:
 				async with session.post(
 					"https://auth.gaijinent.com/login_token.php",
-					data = {"token": self.user_token},
-					headers = {
+					data={"token": self.user_token},
+					headers={
 						"User-Agent": "ThunderAPI/1.0",
 						"Content-Type": "application/x-www-form-urlencoded"
 					}
@@ -174,7 +174,7 @@ class UserAuth:
 					return
 				raise AuthenticationError(status.HTTP_400_BAD_REQUEST, "Gaijin token refresh failed")
 
-			self.expires = datetime.now(UTC) + timedelta(seconds = int(content["token_exp"]))
+			self.expires = datetime.now(UTC) + timedelta(seconds=int(content["token_exp"]))
 
 			if "jwt" in content:
 				self.jwt = content["jwt"]
@@ -184,14 +184,14 @@ class UserAuth:
 		def timeLeft(self) -> timedelta:
 			return self.expires - datetime.now(UTC)
 		def usedWithin(self, minutes:int) -> bool:
-			return self.last_used > (datetime.now(UTC) - timedelta(minutes = minutes))
+			return self.last_used > (datetime.now(UTC) - timedelta(minutes=minutes))
 		async def getSquadronId(self) -> int|None:
 			from utils.connection import Request
 			loginEntry = self.getEntry()
 			userEntry = (await Request.send_template(
 				loginEntry,
 				"get_users_terse_info",
-				usersList = str(self.uidHint)
+				usersList=str(self.uidHint)
 			)).get(str(self.uidHint))
 
 			if userEntry is None:
@@ -203,8 +203,8 @@ class UserAuth:
 			squadronData = await Request.send_template(
 				loginEntry,
 				"clan_find_by_prefix",
-				namePrefix = userEntry["clanName"],
-				tagPrefix = userEntry["clanTag"]
+				namePrefix=userEntry["clanName"],
+				tagPrefix=userEntry["clanTag"]
 			)
 			if "clan" in squadronData:
 				clans = squadronData["clan"]
@@ -281,7 +281,7 @@ class UserAuth:
 
 	async def login(self, email:str, password:str, /, *, code: str | None = None) -> tuple[str, int]:
 		"""Gaijin login flow, returns a new user token for the given account"""
-		data = await login(email, password, code = code)
+		data = await login(email, password, code=code)
 
 		async with self._transaction() as cur:
 			schema = DbSchema
@@ -299,14 +299,14 @@ class UserAuth:
 						{schema.tokens.LAST_USED} = ?
 					WHERE {schema.tokens.EMAIL} = ?;
 					""",
-					(hash, self._enc(data["jwt"]), dtToTimestamp(datetime.now(UTC) + timedelta(seconds = int(data["token_exp"]))), self._enc(data["token"]), data["user_id"], dtToTimestamp(datetime.now(UTC)), email)
+					(hash, self._enc(data["jwt"]), dtToTimestamp(datetime.now(UTC) + timedelta(seconds=int(data["token_exp"]))), self._enc(data["token"]), data["user_id"], dtToTimestamp(datetime.now(UTC)), email)
 				)
 			else:
 				await cur.execute(f"""
 					INSERT INTO {schema.tokens.t()}
 					({schema.tokens.HASH}, {schema.tokens.JWT}, {schema.tokens.EXPIRES}, {schema.tokens.USER_TOKEN}, {schema.tokens.UID}, {schema.tokens.EMAIL}, {schema.tokens.LAST_USED})
 					VALUES ({', '.join(["?" for i in range(7)])})""",
-					(hash, self._enc(data["jwt"]), dtToTimestamp(datetime.now(UTC) + timedelta(seconds = int(data["token_exp"]))), self._enc(data["token"]), data["user_id"], email, dtToTimestamp(datetime.now(UTC)))
+					(hash, self._enc(data["jwt"]), dtToTimestamp(datetime.now(UTC) + timedelta(seconds=int(data["token_exp"]))), self._enc(data["token"]), data["user_id"], email, dtToTimestamp(datetime.now(UTC)))
 				)
 		return raw, int(data["user_id"])
 
@@ -399,7 +399,7 @@ class UserAuth:
 		if self.__autorefresh_job is None:
 			self.__autorefresh_job = scheduler.add_job(
 				self._refresh,
-				IntervalTrigger(minutes = 10)
+				IntervalTrigger(minutes=10)
 			)
 		if not scheduler.running:
 			scheduler.start()
@@ -410,25 +410,25 @@ class UserAuth:
 		_PENDING_2FA.clear()
 		for task in tasks:
 			task.cancel()
-		await gather(*tasks, return_exceptions = True)
+		await gather(*tasks, return_exceptions=True)
 		if self.__autorefresh_job is not None:
 			self.__autorefresh_job.remove()
 			self.__autorefresh_job = None
 
 	async def _init_db(self):
-		USERS_DB.DB.parent.mkdir(parents = True, exist_ok = True)
+		USERS_DB.DB.parent.mkdir(parents=True, exist_ok=True)
 
 		if USERS_DB.DB.exists():
 			if int(getenv("DEBUG_MODE", "0")) == 1:
-				USERS_DB.DB.chmod(mode = 0o644)
+				USERS_DB.DB.chmod(mode=0o644)
 			else:
-				USERS_DB.DB.chmod(mode = 0o600)
+				USERS_DB.DB.chmod(mode=0o600)
 			return
 
 		if int(getenv("DEBUG_MODE", "0")) == 1:
-			USERS_DB.DB.touch(mode = 0o644)
+			USERS_DB.DB.touch(mode=0o644)
 		else:
-			USERS_DB.DB.touch(mode = 0o600)
+			USERS_DB.DB.touch(mode=0o600)
 
 		try:
 			async with connect(USERS_DB.DB) as con:
@@ -475,7 +475,7 @@ class ServerAuth:
 
 		self.REFRESH_JOB = scheduler.add_job(
 			self.__refresh,
-			IntervalTrigger(minutes = 45)
+			IntervalTrigger(minutes=45)
 		)
 
 		if not scheduler.running:
@@ -496,13 +496,13 @@ class ServerAuth:
 	async def __refresh(self):
 		if self.__EXP < datetime.now(UTC):
 			return await self.__login()
-		elif (datetime.now(UTC) + timedelta(minutes = 50)) < self.__EXP: # 5 extra minutes for buffer
+		elif (datetime.now(UTC) + timedelta(minutes=50)) < self.__EXP: # 5 extra minutes for buffer
 			return
 		async with Network.post(
 			"https://auth.gaijinent.com/login_token.php",
 			Network.ReturnType.JSON,
-			data = {"token": self._TOKEN},
-			headers = {
+			data={"token": self._TOKEN},
+			headers={
 				"User-Agent": "ThunderAPI/1.0",
 				"Content-Type": "application/x-www-form-urlencoded"
 			}
@@ -517,7 +517,7 @@ class ServerAuth:
 
 		if "jwt" in content:
 			self._JWT = content["jwt"]
-		self.__EXP = datetime.now(UTC) + timedelta(seconds = content["token_exp"])
+		self.__EXP = datetime.now(UTC) + timedelta(seconds=content["token_exp"])
 
 	async def __login(self):
 		data = await _request_login(self.__EMAIL, self.__PASS)
@@ -527,7 +527,7 @@ class ServerAuth:
 		self._JWT = data["jwt"]
 		self._TOKEN = data["token"]
 		self._UID = int(data["user_id"])
-		self.__EXP = datetime.now(UTC) + timedelta(seconds = int(data["token_exp"]))
+		self.__EXP = datetime.now(UTC) + timedelta(seconds=int(data["token_exp"]))
 
 async def _request_login(email: str, password: str, *, request_id: str | None = None, code: str | None = None):
 	form = {"login": email, "password": password, "game": "wt", "client": _MACHINE_ID}
@@ -539,11 +539,11 @@ async def _request_login(email: str, password: str, *, request_id: str | None = 
 	try:
 		async with Network.post(
 			"https://auth.gaijinent.com/login.php",
-			resp_state = "init" if code is None else "2fa_login",
-			data = form,
-			headers = {"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "ThunderAPI/1.0"}
+			resp_state="init" if code is None else "2fa_login",
+			data=form,
+			headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "ThunderAPI/1.0"}
 		) as data:
-			return _checked_login(data, allow_challenge = code is None)
+			return _checked_login(data, allow_challenge=code is None)
 	except ClientResponseError as err:
 		if err.status == 429:
 			raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Gaijin is rate limiting login attempts. Please try again later.") from err
@@ -574,11 +574,11 @@ async def _read_server_code() -> str:
 	if sys.stdin is None or not sys.stdin.isatty():
 		raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Server account email 2FA requires an interactive terminal.")
 
-	print("Please provide the 2FA code: ", end = "", flush = True)
+	print("Please provide the 2FA code: ", end="", flush=True)
 	# A child can release the terminal when the login expires, even during a blocking read.
 	reader = await create_subprocess_exec(
 		sys.executable, "-I", "-S", "-c", "import sys; sys.stdout.buffer.write(sys.stdin.buffer.readline())",
-		stdin = sys.stdin, stdout = PIPE
+		stdin=sys.stdin, stdout=PIPE
 	)
 	try:
 		line, _ = await reader.communicate()
@@ -599,9 +599,9 @@ async def _complete_2fa(email: str, password: str, challenge: dict, manual_code:
 					try:
 						async with Network.get(
 							"https://auth.gaijinent.com/api/auth/requestTwoStep",
-							params = {"requestId": challenge["requestId"], "userId": challenge["userId"]},
-							timeout = 60,
-							resp_state = "await_2fa"
+							params={"requestId": challenge["requestId"], "userId": challenge["userId"]},
+							timeout=60,
+							resp_state="await_2fa"
 						) as approval:
 							code = approval.get("Message") if isinstance(approval, dict) else None
 					except (ClientConnectionError, ClientResponseError, TimeoutError, HTTPException) as err:
@@ -624,7 +624,7 @@ async def _complete_2fa(email: str, password: str, challenge: dict, manual_code:
 			else:
 				code = await _read_server_code()
 
-			return await _request_login(email, password, request_id = challenge["requestId"], code = code)
+			return await _request_login(email, password, request_id=challenge["requestId"], code=code)
 	except TimeoutError as err:
 		raise HTTPException(status.HTTP_408_REQUEST_TIMEOUT, "2FA challenge expired") from err
 
@@ -674,7 +674,7 @@ async def login(email: str, password: str, /, *, code: str | None = None):
 			raise HTTPException(status.HTTP_400_BAD_REQUEST, "Approve this login using Gaijin Pass")
 
 	try:
-		data = await wait_for(shield(entry.await_task), timeout = 60)
+		data = await wait_for(shield(entry.await_task), timeout=60)
 	except TimeoutError as err:
 		raise HTTPException(status.HTTP_408_REQUEST_TIMEOUT, "2FA is still pending. Please try again.") from err
 	except Exception:

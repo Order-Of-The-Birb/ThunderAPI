@@ -33,7 +33,7 @@ def lookup_utc_offset(zone: str) -> int | None:
 	"""Return the current UTC offset for an IANA time zone, rounded down to whole hours."""
 	try:
 		utcdiff = datetime.now(ZoneInfo(zone)).utcoffset()
-		return utcdiff // timedelta(hours = 1) if utcdiff is not None else None
+		return utcdiff // timedelta(hours=1) if utcdiff is not None else None
 	except Exception:
 		return None
 

@@ -40,7 +40,7 @@ def post(url:str, return_type: Literal[ReturnType.TEXT], /, *, resp_state: str |
 def post(url:str, return_type: Literal[ReturnType.BIN], /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs: Any) -> AbstractAsyncContextManager[bytes]: ...
 @asynccontextmanager
 async def post(url:str, return_type: ReturnType = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs):
-	async with request("POST", url, return_type, resp_state = resp_state, session = session, no_retry=no_retry, **kwargs) as resp:
+	async with request("POST", url, return_type, resp_state=resp_state, session=session, no_retry=no_retry, **kwargs) as resp:
 		yield resp
 #endregion
 #region GET
@@ -52,7 +52,7 @@ def get(url:str, return_type: Literal[ReturnType.TEXT], /, *, resp_state: str | 
 def get(url:str, return_type: Literal[ReturnType.BIN], /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs: Any) -> AbstractAsyncContextManager[bytes]: ...
 @asynccontextmanager
 async def get(url:str, return_type: ReturnType = ReturnType.JSON, /, *, resp_state: str | None = None, session: ClientSession | None = None, no_retry:bool = False, **kwargs):
-	async with request("GET", url, return_type, resp_state = resp_state, session = session, no_retry=no_retry, **kwargs) as resp:
+	async with request("GET", url, return_type, resp_state=resp_state, session=session, no_retry=no_retry, **kwargs) as resp:
 		yield resp
 #endregion
 #region HEAD
@@ -88,14 +88,14 @@ async def request(method:str, url:str, return_type: ReturnType = ReturnType.JSON
 	while True:
 		async with session.request(method, url, **kwargs) as resp:
 			if sleep_duration >= 32 or no_retry:
-				yield await handle_response(resp = resp, convert = return_type)
+				yield await handle_response(resp=resp, convert=return_type)
 				return
 			elif resp.status == 429:
 				_logger.warning(f"We are being rate limited (on '{resp.host}'). Retrying in {sleep_duration}")
 				await asyncio.sleep(sleep_duration)
 				sleep_duration *= 2
 				continue
-			yield await handle_response(resp = resp, convert = return_type)
+			yield await handle_response(resp=resp, convert=return_type)
 			return
 
 #endregion
@@ -113,7 +113,7 @@ async def start():
 		if __session is not None and not __session.closed:
 			return
 		__closing = False
-		__session = ClientSession(headers = {"User-Agent": "ThunderAPI/1.0"}, cookie_jar = DummyCookieJar())
+		__session = ClientSession(headers={"User-Agent": "ThunderAPI/1.0"}, cookie_jar=DummyCookieJar())
 
 async def close():
 	global __closing, __session

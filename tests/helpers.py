@@ -32,7 +32,7 @@ async def run_tests(
 		tests = (tests,)
 	for test in tests:
 		templ = templates.load(test)
-		async def provider(state: str = "init", *, templ=templ):
+		async def provider(state: str = "init", *, templ = templ):
 			if state in templ:
 				return templ[state]
 			if state in extra_templates:

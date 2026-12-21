@@ -41,44 +41,44 @@ class ApplicantModel(BaseModel):
 	timestamp: int
 	comment: str
 	offset: int | None = Field(
-		default = None,
-		description = "Estimated UTC offset in hours, rounded down to the nearest whole hour. A VPN can affect the estimate."
+		default=None,
+		description="Estimated UTC offset in hours, rounded down to the nearest whole hour. A VPN can affect the estimate."
 	)
 
 class MemberModel(BaseModel):
 	class enumModel(BaseModel):
 		name: str
 		value: int
-	uid: int
+	uid: IntString
 	nickname: str
 	rank: enumModel
 	platform: enumModel | None = None
 	max_unit_rank: int | None = None
-	accepted_by: int | None = None
+	accepted_by: IntString | None = None
 	accepted_by_nick: str | None = None
 	joined_at: int
 
 class LogsModel(BaseModel):
-	lastLog: str
+	last_log: str = Field(alias="lastLog", serialization_alias="last_log")
 	logs: list[ClanLogs]
 	class ClanLogs(BaseModel):
 		class _userEntry(BaseModel):
-			id: int
+			id: IntString
 			nickname: str
 		class _action(BaseModel):
 			value: int
 			detail: str
 
 		class _roleChange(BaseModel):
-			old: str | None = Field(default = None, description = "Previous role. Only present for role-change log entries.")
-			new: str | None = Field(default = None, description = "New role. Only present for role-change log entries.")
+			old: str | None = Field(default=None, description="Previous role. Only present for role-change log entries.")
+			new: str | None = Field(default=None, description="New role. Only present for role-change log entries.")
 
 
 		timestamp: int
-		affected: _userEntry | None = Field(default = None, exclude_if = lambda x: x is None)
+		affected: _userEntry | None = Field(default=None, exclude_if=lambda x: x is None)
 		action: _action
-		admin: _userEntry | None = Field(default = None, exclude_if = lambda x: x is None)
-		roleChange: _roleChange | None = Field(default = None, exclude_if = lambda x: x is None)
+		admin: _userEntry | None = Field(default=None, exclude_if=lambda x: x is None)
+		role_change: _roleChange | None = Field(default=None, exclude_if=lambda x: x is None, alias="roleChange", serialization_alias="role_change")
 
 class ClanLeaderboardModel(BaseModel):
 	class ClanStatsModel(BaseModel):
@@ -90,7 +90,7 @@ class ClanLeaderboardModel(BaseModel):
 		wins: int
 		deaths: int
 		activity: int
-	id: int
+	id: IntString
 	pos: int
 	stats: ClanStatsModel
 	name: str
@@ -98,12 +98,12 @@ class ClanLeaderboardModel(BaseModel):
 
 class ClanModel(BaseModel):
 	class ClanSeasonRatingRewardsModel(BaseModel):
-		t: int | None = None
-		seasonId: int | None = None
-		seasonStartTimestamp: int | None = None
-		seasonEndTimestamp: int | None = None
-		numInYear: int | None = None
-		regaliaTags: str | None = None
+		timestamp: int | None = Field(default=None, alias="t", serialization_alias="timestamp")
+		season_id: int | None = Field(default=None, alias="seasonId", serialization_alias="season_id")
+		season_start_timestamp: int | None = Field(default=None, alias="seasonStartTimestamp", serialization_alias="season_start_timestamp")
+		season_end_timestamp: int | None = Field(default=None, alias="seasonEndTimestamp", serialization_alias="season_end_timestamp")
+		num_in_year: int | None = Field(default=None, alias="numInYear", serialization_alias="num_in_year")
+		regalia_tags: str | None = Field(default=None, alias="regaliaTags", serialization_alias="regalia_tags")
 
 	class astatModel(BaseModel):
 		deaths_hist: int | None = None
@@ -147,28 +147,28 @@ class ClanModel(BaseModel):
 	pos: int | None = None
 	id: IntString | None = None
 	autoaccept: bool | None = None
-	cdate: int | None = None
-	changed_by_uid: int | None = None
+	created_at: int | None = Field(default=None, alias="cdate", serialization_alias="created_at")
+	changed_by_uid: IntString | None = None
 	changed_time: int | None = None
-	creator_uid: int | None = None
-	desc: str | None = None
-	members_cnt: int | None = None
+	creator_uid: IntString | None = None
+	description: str | None = Field(default=None, alias="desc", serialization_alias="description")
+	members_count: int | None = Field(default=None, alias="members_cnt", serialization_alias="members_count")
 	name: str | None = None
 	region: str | None = None
 	slogan: str | None = None
 	status: str | None = None
 	tag: str | None = None
-	clanSeasonRatingRewards: ClanSeasonRatingRewardsModel | dict | None = None
+	clan_season_rating_rewards: ClanSeasonRatingRewardsModel | dict | None = Field(default=None, alias="clanSeasonRatingRewards", serialization_alias="clan_season_rating_rewards")
 	members: list[MemberModel] | None = None
 	membership_req: dict | None = None
 	astat: astatModel | None = None
-	clanRewardRatingPerUser_60: dict | None = None
-	applicants: list[ApplicantModel] | None = Field(default = None, exclude_if = lambda x: x is None)
+	clan_reward_rating_per_user: dict | None = Field(default=None, alias="clanRewardRatingPerUser_60", serialization_alias="clan_reward_rating_per_user")
+	applicants: list[ApplicantModel] | None = Field(default=None, exclude_if=lambda x: x is None)
 
-	model_config = ConfigDict(extra = "allow")
+	model_config = ConfigDict(extra="allow")
 
 class ClanSearchResultModel(BaseModel):
-	id: int
+	id: IntString
 	name: str
 	tag: str
 	members: list[MemberModel]

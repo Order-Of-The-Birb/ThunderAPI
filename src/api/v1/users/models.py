@@ -5,7 +5,9 @@ from datetime import date, datetime
 from enum import Enum, StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from api.v1.shared import IntString
 
 COUNTRIES = Literal[
 	"country_usa",
@@ -76,12 +78,12 @@ class getUserDirect:
 	class summaryModel(BaseModel):
 		class summaryGameModeModel(BaseModel):
 			class vehicleModel(BaseModel):
-				timePlayed: int
+				time_played: int = Field(alias="timePlayed", serialization_alias="time_played")
 				air_kills: int
 				ground_kills: int
 				naval_kills: int
 				respawns: int
-			missionsComplete: int
+			missions_complete: int = Field(alias="missionsComplete", serialization_alias="missions_complete")
 			victories: int
 			fighter:vehicleModel
 			bomber: vehicleModel
@@ -126,15 +128,22 @@ class getUserDirect:
 
 	class countriesModel(BaseModel):
 		class maxRanksModel(BaseModel):
-			Aircraft: int = -1
-			Tank: int = -1
-			Ship: int = -1
-			Helicopter: int = -1
-			Boat: int = -1
-			Human: int = -1
+			aircraft: int | None = Field(default=None, alias="Aircraft", serialization_alias="aircraft")
+			tank: int | None = Field(default=None, alias="Tank", serialization_alias="tank")
+			ship: int | None = Field(default=None, alias="Ship", serialization_alias="ship")
+			helicopter: int | None = Field(default=None, alias="Helicopter", serialization_alias="helicopter")
+			boat: int | None = Field(default=None, alias="Boat", serialization_alias="boat")
+			human: int | None = Field(default=None, alias="Human", serialization_alias="human")
+
+			@field_validator("aircraft", "tank", "ship", "helicopter", "boat", "human", mode="before")
+			@classmethod
+			def _none_when_unresearched(cls, value):
+				if value == -1 or value == "-1":
+					return None
+				return value
 		max_ranks: maxRanksModel
-		numUnits: int = 0
-		numEliteUnits: int = 0
+		num_units: int = Field(default=0, alias="numUnits", serialization_alias="num_units")
+		num_elite_units: int = Field(default=0, alias="numEliteUnits", serialization_alias="num_elite_units")
 		current_lineup: tuple[str, ...] = tuple()
 		units: tuple[str, ...] = tuple()
 
@@ -144,7 +153,7 @@ class getUserDirect:
 			tag: str
 			type: int
 			role: int
-			id: int
+			id: IntString
 
 		class _playerLevelModel(BaseModel):
 			title: str
@@ -153,18 +162,18 @@ class getUserDirect:
 		nick: str
 		last_login: date
 		registered_at: datetime
-		id: int
+		id: IntString
 		rank: _playerLevelModel
-		clan: _clanDataModel | None = Field(default = None, exclude_if = lambda x: x is None)
-		numEliteUnits: int
-		penaltyStatus: str
+		clan: _clanDataModel | None = Field(default=None, exclude_if=lambda x: x is None)
+		num_elite_units: int = Field(alias="numEliteUnits", serialization_alias="num_elite_units")
+		penalty_status: str = Field(alias="penaltyStatus", serialization_alias="penalty_status")
 	#summary: _summaryModel
 	#statistics: _statisticsModel
 	#countries: dict[SIMPLE_COUNTRIES, _countriesModel]
 
 class TerseReturnModel(BaseModel):
-	clanName: str = Field(default = None, description = "Name of the clan the user is in, if applicable", examples = ["Order Of The Birb", ""], exclude_if = lambda x: x is None)
-	clanTag: str = Field(default = None, description = "Clan tag of the clan the user is in, if applicable. Includes border. Key doesn't exist if user is not in a clan", examples = ["┾PECK┿"], exclude_if = lambda x: x is None)
+	clan_name: str = Field(default=None, description="Name of the clan the user is in, if applicable", examples=["Order Of The Birb", ""], exclude_if=lambda x: x is None, alias="clanName", serialization_alias="clan_name")
+	clan_tag: str = Field(default=None, description="Clan tag of the clan the user is in, if applicable. Includes border. Key doesn't exist if user is not in a clan", examples=["┾PECK┿"], exclude_if=lambda x: x is None, alias="clanTag", serialization_alias="clan_tag")
 	username: str
 
 class UserWishlistModel(BaseModel):
