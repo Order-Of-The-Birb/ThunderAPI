@@ -152,7 +152,7 @@ async def test_replay_routes_parse_footer_and_share_cache(api_client, monkeypatc
 	full = await api_client.get("/v1/replay/AB")
 	assert full.status_code == 200
 	payload = full.json()
-	assert payload["matchId"] == "171"
+	assert payload["match_id"] == "171"
 	assert payload["match"]["map"] == "levels/fixture.bin"
 	assert payload["match"]["difficulty"] == "realistic"
 	results = payload["results"]
@@ -160,8 +160,8 @@ async def test_replay_routes_parse_footer_and_share_cache(api_client, monkeypatc
 	assert list(results["team1"]) == ["42"]
 	player = results["team1"]["42"]
 	assert player["nickname"] == "Fixture Pilot"
-	assert player["stats"]["ammoInterceptions"] == 3
-	assert player["lineup"] == {"vehicles": {"fixture_plane": {"rank": 2, "battlerating": 3.7}}, "maxBr": 3.7}
+	assert player["stats"]["ammo_interceptions"] == 3
+	assert player["lineup"] == {"vehicles": {"fixture_plane": {"rank": 2, "battlerating": 3.7}}, "max_br": 3.7}
 
 	for endpoint, key in (("match", "match"), ("teams", "results")):
 		response = await api_client.get(f"/v1/replay/ab/{endpoint}")
