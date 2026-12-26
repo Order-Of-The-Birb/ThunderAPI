@@ -94,8 +94,8 @@ async def localize_unit(
 	if (lang.value not in short or lang.value not in shop) or (short[lang.value] is None or shop[lang.value] is None):
 		raise HTTPException(status.HTTP_404_NOT_FOUND, "Localization not found for vehicle")
 	return_dict = {
-		"short": unit_loc["short"][lang.value],
-		"long": unit_loc["shop"][lang.value]
+		"long": unit_loc["short"][lang.value],
+		"short": unit_loc["shop"][lang.value]
 	}
 	if return_dict["short"] is None or return_dict["long"] is None:
 		raise HTTPException(status.HTTP_404_NOT_FOUND, "Localization not found for vehicle")
