@@ -1,10 +1,10 @@
 from datetime import datetime
 from enum import Enum, IntEnum
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.v1.shared import IntString
+
 
 class Actions(Enum):
 	rem = (0, "Kick user/Leave")
