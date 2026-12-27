@@ -336,7 +336,7 @@ async def sanitizeMembers(members:dict|list):
 		dictUtil.KeyMod("uid", convert=lambda x: int(x)),
 		dictUtil.KeyMod("nick", new_name="nickname"),
 		dictUtil.KeyMod("role", new_name="rank", convert=lambda x: RANK_VALUES[Roles(x)]),
-		dictUtil.KeyMod("platform", convert=lambda x: PLATFORM_VALUES.get(Platforms(x)) if x is not None else None, default=None),
+		dictUtil.KeyMod("platform", convert=PLATFORM_LOOKUP.get, default=None),
 		dictUtil.KeyMod("initiator", new_name="accepted_by", convert=lambda x: int(x) if x is not None else x, default=None),
 		dictUtil.KeyMod("initiator_nick", new_name="accepted_by_nick", default=None),
 		dictUtil.KeyMod("date", new_name="joined_at")
