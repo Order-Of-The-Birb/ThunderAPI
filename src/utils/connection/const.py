@@ -135,7 +135,7 @@ class GaijinErrorCodes(Enum): # TODO: Finish documenting gaijin error codes
 		"detail": "The given user is not an applicant"
 	}
 	DECLINE_TO_CREATE_NEW_PROFILE = {
-		"code": status.HTTP_403_FORBIDDEN,
+		"code": status.HTTP_404_NOT_FOUND,
 		"detail": "User doesn't exist"
 	}
 	CLAN_IS_NOT_EXISTS = {
