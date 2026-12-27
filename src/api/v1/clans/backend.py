@@ -310,14 +310,18 @@ async def sanitizeMembers(members:dict|list):
 		members = [members,]
 
 	PLATFORM_VALUES = {
-		Platforms.WINDOWS: 1,
-		Platforms.LINUX: 2,
-		Platforms.MAC: 3,
-		Platforms.XBOX_ONE: 4,
-		Platforms.MAC_M_SERIES: 5,
-		Platforms.XBOX_SERIES_XS: 6,
-		Platforms.PS5: 7,
-		Platforms.PS4: 8
+		Platforms.WINDOWS: 1, # 2013
+		Platforms.MAC: 2, # 2013
+		Platforms.PS4: 3, # 2013
+		Platforms.LINUX: 4, # 2014
+		Platforms.XBOX_ONE: 5, # 2018
+		Platforms.XBOX_SERIES_XS: 6, # 2020
+		Platforms.PS5: 7, # 2020
+		Platforms.MAC_M_SERIES: 8, # 2021 (through Rosetta 2)
+	}
+	PLATFORM_LOOKUP = {
+		platform.value: value
+		for platform, value in PLATFORM_VALUES.items()
 	}
 	RANK_VALUES = {
 		Roles.COMMANDER: 1,
