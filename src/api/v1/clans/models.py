@@ -33,7 +33,9 @@ class Platforms(Enum):
 	PSN_TRANSFER_PC = 5
 	PSN = 7
 	XBOX_TRANSFER_PC = 9
+	XBOX_NO_EMAIL = 11
 	XBOX = 12
+	PSN_NO_EMAIL = 15
 
 class ApplicantModel(BaseModel):
 	uid: IntString
