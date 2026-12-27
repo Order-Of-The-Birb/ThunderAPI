@@ -176,8 +176,8 @@ class ClanSearchResultModel(BaseModel):
 	tag: str
 	members: list[MemberModel]
 	desc: str
-	slogan: str
-	region: str
+	slogan: str | None
+	region: str | None
 
 class SQBTimeBracket(BaseModel):
 	start: datetime
