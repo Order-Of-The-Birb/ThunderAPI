@@ -336,7 +336,7 @@ async def sanitizeMembers(members:dict|list):
 		dictUtil.KeyMod("uid", convert=lambda x: int(x)),
 		dictUtil.KeyMod("nick", new_name="nickname"),
 		dictUtil.KeyMod("role", new_name="rank", convert=lambda x: RANK_VALUES[Roles(x)]),
-		dictUtil.KeyMod("platform", convert=PLATFORM_LOOKUP.get, default=None),
+		dictUtil.KeyMod("platform", new_name="last_used_platform", convert=PLATFORM_LOOKUP.get, default=None),
 		dictUtil.KeyMod("initiator", new_name="accepted_by", convert=lambda x: int(x) if x is not None else x, default=None),
 		dictUtil.KeyMod("initiator_nick", new_name="accepted_by_nick", default=None),
 		dictUtil.KeyMod("date", new_name="joined_at")
@@ -345,7 +345,7 @@ async def sanitizeMembers(members:dict|list):
 	for i, member in enumerate(members):
 		platform = member.get("platform")
 		members[i] = await dictUtil.run_all(member, SANITIZATION)
-		if platform is not None and members[i]["platform"] is None:
+		if platform is not None and members[i]["last_used_platform"] is None:
 			_logger.warning("Undocumented platform value found: %s for user %s. Please create an issue in the repository if there isn't one yet for the value.", platform, member.get("uid"))
 
 	return members

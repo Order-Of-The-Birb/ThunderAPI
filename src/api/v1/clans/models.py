@@ -51,7 +51,7 @@ class MemberModel(BaseModel):
 	uid: IntString
 	nickname: str
 	rank: int = Field(description="Squadron role. 1 = Commander, 2 = Deputy, 3 = Officer, 4 = Sergeant, 5 = Private, 6 = None/null (only used in certain cases)")
-	platform: int | None = Field(description="Last reported game client platform of the member. 1 = Windows, 2 = MacOS (x86_64), 3 = PS4, 4 = Linux, 5 = Xbox One, 6 = Xbox Series X/S, 7 = PS5, 8 = MacOS (Apple silicon). Returns null on unrecognized value, if this happens, please open an issue with the warning log line attached, if there isn't one yet for the value", default=None)
+	last_used_platform: int | None = Field(description="Last reported game client platform of the member. 1 = Windows, 2 = MacOS (x86_64), 3 = PS4, 4 = Linux, 5 = Xbox One, 6 = Xbox Series X/S, 7 = PS5, 8 = MacOS (Apple silicon). Returns null on unrecognized value, if this happens, please open an issue with the warning log line attached, if there isn't one yet for the value", default=None)
 	max_unit_rank: int | None = None
 	accepted_by: IntString | None = None
 	accepted_by_nick: str | None = None
