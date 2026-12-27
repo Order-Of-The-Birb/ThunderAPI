@@ -310,13 +310,14 @@ async def sanitizeMembers(members:dict|list):
 		members = [members,]
 
 	PLATFORM_VALUES = {
-		Platforms.PC: 1,
-		Platforms.PSN: 2,
-		Platforms.PSN_TRANSFER_PC: 3,
-		Platforms.PSN_NO_EMAIL: 4,
-		Platforms.XBOX: 5,
-		Platforms.XBOX_TRANSFER_PC: 6,
-		Platforms.XBOX_NO_EMAIL: 7
+		Platforms.WINDOWS: 1,
+		Platforms.LINUX: 2,
+		Platforms.MAC: 3,
+		Platforms.XBOX_ONE: 4,
+		Platforms.MAC_M_SERIES: 5,
+		Platforms.XBOX_SERIES_XS: 6,
+		Platforms.PS5: 7,
+		Platforms.PS4: 8
 	}
 	RANK_VALUES = {
 		Roles.COMMANDER: 1,

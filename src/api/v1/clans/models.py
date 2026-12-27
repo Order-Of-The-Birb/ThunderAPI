@@ -29,13 +29,14 @@ class RolesDisplay(Enum):
 	DEPUTY = "Deputy"
 	SERGEANT = "Sergeant"
 class Platforms(Enum):
-	PC = 2
-	PSN_TRANSFER_PC = 5
-	PSN = 7
-	XBOX_TRANSFER_PC = 9
-	XBOX_NO_EMAIL = 11
-	XBOX = 12
-	PSN_NO_EMAIL = 15
+	MAC = 1
+	WINDOWS = 2
+	MAC_M_SERIES = 5
+	PS4 = 7
+	LINUX = 9
+	XBOX_ONE = 11
+	XBOX_SERIES_XS = 12
+	PS5 = 15
 
 class ApplicantModel(BaseModel):
 	uid: IntString
