@@ -6,7 +6,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from api.v1.shared import IntString
 
-PLATFORM_NAMES = Literal["PC", "PSN_TRANSFER_PC", "PSN", "XBOX_TRANSFER_PC", "XBOX"]
 class Actions(Enum):
 	rem = (0, "Kick user/Leave")
 	add = (1, "Accept membership request")
@@ -49,9 +48,6 @@ class ApplicantModel(BaseModel):
 	)
 
 class MemberModel(BaseModel):
-	class enumModel(BaseModel):
-		name: str
-		value: int
 	uid: IntString
 	nickname: str
 	rank: int = Field(description="Squadron role. 1 = Commander, 2 = Deputy, 3 = Officer, 4 = Sergeant, 5 = Private, 6 = None/null (only used in certain cases)")
