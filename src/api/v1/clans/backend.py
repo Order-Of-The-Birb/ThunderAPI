@@ -166,8 +166,8 @@ async def searchClan(user: LoginEntry, clanName: str | None = None, clanTag: str
 			"tag": clan["tag"],
 			"members": await sanitizeMembers(clan["members"]),
 			"desc": clan["desc"],
-			"slogan": clan["slogan"],
-			"region": clan["region"]
+			"slogan": clan.get("slogan"),
+			"region": clan.get("region")
 		}
 
 	return response["clan"]
