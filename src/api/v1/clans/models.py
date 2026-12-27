@@ -53,8 +53,8 @@ class MemberModel(BaseModel):
 		value: int
 	uid: IntString
 	nickname: str
-	rank: enumModel
-	platform: enumModel | None = None
+	rank: int = Field(description="Squadron role. 1 = Commander, 2 = Deputy, 3 = Officer, 4 = Sergeant, 5 = Private, 6 = None/null (only used in certain cases)")
+	platform: int | None = Field(description="Platform the member plays on. 1 = PC, 2 = PSN, 3 = PSN transfer to PC, 4 = PSN no-email, 5 = Xbox, 6 = Xbox transfer to PC, 7 = Xbox no-email", default=None)
 	max_unit_rank: int | None = None
 	accepted_by: IntString | None = None
 	accepted_by_nick: str | None = None

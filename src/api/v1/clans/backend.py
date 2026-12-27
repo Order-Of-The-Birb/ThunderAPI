@@ -306,17 +306,29 @@ async def sanitizeMembers(members:dict|list):
 	if isinstance(members, dict):
 		members = [members,]
 
+	PLATFORM_VALUES = {
+		Platforms.PC: 1,
+		Platforms.PSN: 2,
+		Platforms.PSN_TRANSFER_PC: 3,
+		Platforms.PSN_NO_EMAIL: 4,
+		Platforms.XBOX: 5,
+		Platforms.XBOX_TRANSFER_PC: 6,
+		Platforms.XBOX_NO_EMAIL: 7
+	}
+	RANK_VALUES = {
+		Roles.COMMANDER: 1,
+		Roles.DEPUTY: 2,
+		Roles.OFFICER: 3,
+		Roles.SERGEANT: 4,
+		Roles.PRIVATE: 5,
+		Roles.NONE: 6
+	}
+
 	SANITIZATION = (
 		dictUtil.KeyMod("uid", convert=lambda x: int(x)),
 		dictUtil.KeyMod("nick", new_name="nickname"),
-		dictUtil.KeyMod("role", new_name="rank", convert=lambda x: {
-			"name": Roles(x).name,
-			"value": x
-		}),
-		dictUtil.KeyMod("platform", convert=lambda x: {
-			"name": Platforms(x).name,
-			"value": x
-		}, default=Platforms.PC.value),
+		dictUtil.KeyMod("role", new_name="rank", convert=lambda x: RANK_VALUES[Roles(x)]),
+		dictUtil.KeyMod("platform", convert=lambda x: PLATFORM_VALUES.get(Platforms(x)) if x is not None else None, default=None),
 		dictUtil.KeyMod("initiator", new_name="accepted_by", convert=lambda x: int(x) if x is not None else x, default=None),
 		dictUtil.KeyMod("initiator_nick", new_name="accepted_by_nick", default=None),
 		dictUtil.KeyMod("date", new_name="joined_at")
