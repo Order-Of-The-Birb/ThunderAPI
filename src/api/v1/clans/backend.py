@@ -153,8 +153,11 @@ async def searchClan(user: LoginEntry, clanName: str | None = None, clanTag: str
 		del response.headers["tagPrefix"]
 
 	response = await response.send()
-	if isinstance(response["clan"], dict):
+	if isinstance(response.get("clan"), dict):
 		response["clan"] = [response["clan"],]
+	elif response.get("clan") is None:
+		return []
+
 
 	for i, clan in enumerate(response["clan"]):
 		response["clan"][i] = {
