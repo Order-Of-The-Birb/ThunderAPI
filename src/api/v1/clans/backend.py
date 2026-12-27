@@ -343,7 +343,10 @@ async def sanitizeMembers(members:dict|list):
 	)
 
 	for i, member in enumerate(members):
+		platform = member.get("platform")
 		members[i] = await dictUtil.run_all(member, SANITIZATION)
+		if platform is not None and members[i]["platform"] is None:
+			_logger.warning("Undocumented platform value found: %s for user %s", platform, member.get("uid"))
 
 	return members
 
