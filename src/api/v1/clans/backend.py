@@ -346,7 +346,7 @@ async def sanitizeMembers(members:dict|list):
 		platform = member.get("platform")
 		members[i] = await dictUtil.run_all(member, SANITIZATION)
 		if platform is not None and members[i]["last_used_platform"] is None:
-			_logger.warning("Undocumented platform value found: %s for user %s. Please create an issue in the repository if there isn't one yet for the value.", platform, member.get("uid"))
+			_logger.warning("Undocumented platform value found: %s. Please create an issue in the repository if there isn't one yet for the value.", platform)
 
 	return members
 
