@@ -8,6 +8,8 @@ from .models import PlayerRank, TerseReturnModel
 
 
 async def get_terse(user:LoginEntry, *userIds:int|str) -> dict[str, TerseReturnModel]:
+	if (len(userIds) == 0):
+		return {}
 	data = await Request.send_template(
 		user,
 		"get_users_terse_info",

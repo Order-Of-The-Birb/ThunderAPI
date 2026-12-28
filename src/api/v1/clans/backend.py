@@ -153,8 +153,11 @@ async def searchClan(user: LoginEntry, clanName: str | None = None, clanTag: str
 		del response.headers["tagPrefix"]
 
 	response = await response.send()
-	if isinstance(response["clan"], dict):
+	if isinstance(response.get("clan"), dict):
 		response["clan"] = [response["clan"],]
+	elif response.get("clan") is None:
+		return []
+
 
 	for i, clan in enumerate(response["clan"]):
 		response["clan"][i] = {
@@ -163,8 +166,8 @@ async def searchClan(user: LoginEntry, clanName: str | None = None, clanTag: str
 			"tag": clan["tag"],
 			"members": await sanitizeMembers(clan["members"]),
 			"desc": clan["desc"],
-			"slogan": clan["slogan"],
-			"region": clan["region"]
+			"slogan": clan.get("slogan"),
+			"region": clan.get("region")
 		}
 
 	return response["clan"]
@@ -306,24 +309,44 @@ async def sanitizeMembers(members:dict|list):
 	if isinstance(members, dict):
 		members = [members,]
 
+	PLATFORM_VALUES = {
+		Platforms.WINDOWS: 1, # 2013
+		Platforms.MAC: 2, # 2013
+		Platforms.PS4: 3, # 2013
+		Platforms.LINUX: 4, # 2014
+		Platforms.XBOX_ONE: 5, # 2018
+		Platforms.XBOX_SERIES_XS: 6, # 2020
+		Platforms.PS5: 7, # 2020
+		Platforms.MAC_M_SERIES: 8, # 2021 (through Rosetta 2)
+	}
+	PLATFORM_LOOKUP = {
+		platform.value: value
+		for platform, value in PLATFORM_VALUES.items()
+	}
+	RANK_VALUES = {
+		Roles.COMMANDER: 1,
+		Roles.DEPUTY: 2,
+		Roles.OFFICER: 3,
+		Roles.SERGEANT: 4,
+		Roles.PRIVATE: 5,
+		Roles.NONE: 6
+	}
+
 	SANITIZATION = (
 		dictUtil.KeyMod("uid", convert=lambda x: int(x)),
 		dictUtil.KeyMod("nick", new_name="nickname"),
-		dictUtil.KeyMod("role", new_name="rank", convert=lambda x: {
-			"name": Roles(x).name,
-			"value": x
-		}),
-		dictUtil.KeyMod("platform", convert=lambda x: {
-			"name": Platforms(x).name,
-			"value": x
-		}, default=Platforms.PC.value),
+		dictUtil.KeyMod("role", new_name="rank", convert=lambda x: RANK_VALUES[Roles(x)]),
+		dictUtil.KeyMod("platform", new_name="last_used_platform", convert=PLATFORM_LOOKUP.get, default=None),
 		dictUtil.KeyMod("initiator", new_name="accepted_by", convert=lambda x: int(x) if x is not None else x, default=None),
 		dictUtil.KeyMod("initiator_nick", new_name="accepted_by_nick", default=None),
 		dictUtil.KeyMod("date", new_name="joined_at")
 	)
 
 	for i, member in enumerate(members):
+		platform = member.get("platform")
 		members[i] = await dictUtil.run_all(member, SANITIZATION)
+		if platform is not None and members[i]["last_used_platform"] is None:
+			_logger.warning("Undocumented platform value found: %s. Please create an issue in the repository if there isn't one yet for the value.", platform)
 
 	return members
 

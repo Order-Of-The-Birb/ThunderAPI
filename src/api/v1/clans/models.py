@@ -1,12 +1,11 @@
 from datetime import datetime
 from enum import Enum, IntEnum
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.v1.shared import IntString
 
-PLATFORM_NAMES = Literal["PC", "PSN_TRANSFER_PC", "PSN", "XBOX_TRANSFER_PC", "XBOX"]
+
 class Actions(Enum):
 	rem = (0, "Kick user/Leave")
 	add = (1, "Accept membership request")
@@ -29,11 +28,14 @@ class RolesDisplay(Enum):
 	DEPUTY = "Deputy"
 	SERGEANT = "Sergeant"
 class Platforms(Enum):
-	PC = 2
-	PSN_TRANSFER_PC = 5
-	PSN = 7
-	XBOX_TRANSFER_PC = 9
-	XBOX = 12
+	MAC = 1
+	WINDOWS = 2
+	MAC_M_SERIES = 5
+	PS4 = 7
+	LINUX = 9
+	XBOX_ONE = 11
+	XBOX_SERIES_XS = 12
+	PS5 = 15
 
 class ApplicantModel(BaseModel):
 	uid: IntString
@@ -46,13 +48,10 @@ class ApplicantModel(BaseModel):
 	)
 
 class MemberModel(BaseModel):
-	class enumModel(BaseModel):
-		name: str
-		value: int
 	uid: IntString
 	nickname: str
-	rank: enumModel
-	platform: enumModel | None = None
+	rank: int = Field(description="Squadron role. 1 = Commander, 2 = Deputy, 3 = Officer, 4 = Sergeant, 5 = Private, 6 = No role/Unknown")
+	last_used_platform: int | None = Field(description="Last reported game client platform of the member. 1 = Windows, 2 = MacOS (x86_64), 3 = PS4, 4 = Linux, 5 = Xbox One, 6 = Xbox Series X/S, 7 = PS5, 8 = MacOS (Apple silicon). Returns null on unrecognized value, if this happens, please open an issue with the warning log line attached, if there isn't one yet for the value", default=None)
 	max_unit_rank: int | None = None
 	accepted_by: IntString | None = None
 	accepted_by_nick: str | None = None
@@ -173,8 +172,8 @@ class ClanSearchResultModel(BaseModel):
 	tag: str
 	members: list[MemberModel]
 	desc: str
-	slogan: str
-	region: str
+	slogan: str | None
+	region: str | None
 
 class SQBTimeBracket(BaseModel):
 	start: datetime
