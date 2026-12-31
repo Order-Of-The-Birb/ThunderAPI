@@ -5,7 +5,7 @@ from datetime import date, datetime
 from enum import Enum, StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 from api.v1.shared import IntString
 
@@ -118,9 +118,9 @@ class getUserDirect:
 			air_kills: int = 0
 			ground_kills: int = 0
 			naval_kills: int = 0
-			respawns: int = 0
-			total_sl: int = 0
-			total_rp: int = 0
+			respawns: int = Field(default=0, validation_alias=AliasChoices("flyouts", "respawns"))
+			total_sl: int = Field(default=0, validation_alias=AliasChoices("wp_total", "total_sl"))
+			total_rp: int = Field(default=0, validation_alias=AliasChoices("online_exp_total", "total_rp"))
 
 		arcade: dict[str, unitStatModel] = {}
 		historical: dict[str, unitStatModel] = {}

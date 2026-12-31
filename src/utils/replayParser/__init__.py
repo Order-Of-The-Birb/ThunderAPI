@@ -1,7 +1,7 @@
 from asyncio import sleep
 from logging import getLogger
 
-from aiohttp import ClientResponseError
+from aiohttp import ClientResponseError, ClientSession
 from fastapi import HTTPException, status
 
 import utils.cache as Cache
@@ -11,67 +11,76 @@ from utils.replayParser.parser import ReplayParser
 
 _logger = getLogger(__name__)
 
+
+async def _part_exists(session: ClientSession, base_url: str, part: int) -> bool:
+	wait_time = 1
+	while True:
+		async with Network.head(f"{base_url}/{part:04d}.wrpl", session=session) as response:
+			code = response.status
+		if code == 404:
+			return False
+		if code == 429:
+			if wait_time == 60:
+				raise HTTPException(429, detail="Replay server rate limit exceeded. Please try again later.")
+			await sleep(wait_time)
+			wait_time = min(wait_time * 2, 60)
+			continue
+		if code >= 400:
+			raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Replay server gave an error")
+		return True
+
+
+async def _last_part(session: ClientSession, base_url: str) -> int:
+	if not await _part_exists(session, base_url, 0):
+		raise HTTPException(404, detail="Replay could not be found")
+
+	# Parts are consecutive. Double the probe index until we find a missing part.
+	block_size = 5
+	present, upper = 0, block_size
+	while await _part_exists(session, base_url, upper):
+		present, upper = upper, upper * 2
+
+	while upper - present > block_size:
+		middle = (present + upper) // 2
+		if await _part_exists(session, base_url, middle):
+			present = middle
+		else:
+			upper = middle
+
+	# Keep the short backwards scan within the final block. Both endpoints are known.
+	for part in range(upper - 1, present, -1):
+		if await _part_exists(session, base_url, part):
+			return part
+	return present
+
+
+async def _download_replay(replay_id: str) -> ReplayParser | None:
+	base_url = f"https://wt-replays-cdnnow.cdn.gaijin.net/{replay_id}"
+	async with Network.operation() as session:
+		part = await _last_part(session, base_url)
+		try:
+			async with Network.get(f"{base_url}/{part:04d}.wrpl", Network.ReturnType.BIN, session=session) as data:
+				return await ReplayParser.from_replay(data)
+		except ClientResponseError as e:
+			if e.status == 429:
+				raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail="Replay server rate limit exceeded. Please try again later.") from e
+			raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Replay server gave an error") from e
+
+
 class Replay(dict):
-	def __init__(self):
-		super().__init__({})
 	@classmethod
-	async def get(cls, replay_id:int|str):
-		self = cls()
-		if isinstance(replay_id, str):
-			replay_id = int(replay_id, 16) # Forces lowercase hex
-		replay_id = f"{replay_id:016x}"
+	async def get(cls, replay_id: int | str):
+		replay_id = cls._normalize_id(replay_id)
+		entry = await Cache.CACHES["replay"].get(replay_id)
+		if entry is not None:
+			return entry.obj
 
-		cache = await self.get_cached(replay_id)
-		if cache is not None:
-			return cache
-
-		#region wrpl download
-		async def get_data():
-			async with Network.operation() as session:
-				wrpl_num = 0
-				wait_time = 1
-				overshot = False
-				while True:
-					url = f"https://wt-replays-cdnnow.cdn.gaijin.net/{replay_id}/{wrpl_num:04d}.wrpl"
-					async with Network.head(url, session=session) as r:
-						if r.status == 429:
-							if wait_time == 60:
-								raise HTTPException(429, detail="Replay server rate limit exceeded. Please try again later.")
-							await sleep(wait_time)
-							wait_time = min(wait_time * 2, 60) # Exponential backoff, max 60 seconds
-							continue
-						wait_time = 1 # Reset wait time on successful request
-						if r.status == 404:
-							if wrpl_num == 0:
-								raise HTTPException(404, detail="Replay could not be found")
-							wrpl_num -= 1
-							overshot = True
-							continue
-
-						if r.status >= 400:
-							raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Replay server gave an error")
-
-						if overshot:
-							break
-						wrpl_num += 5 # Step by 5 to speed up lookup on larger replays (eg. 3 hour long simulator -> 240 parts)
-
-				try:
-					async with Network.get(f"https://wt-replays-cdnnow.cdn.gaijin.net/{replay_id}/{wrpl_num:04d}.wrpl", Network.ReturnType.BIN, session=session) as r:
-						return await ReplayParser.from_replay(r)
-				except ClientResponseError as e:
-					if e.status == 429:
-						raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail="Replay server rate limit exceeded. Please try again later.") from e
-					raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Replay server gave an error") from e
-
-		#endregion
-		#region Parse gaijin JSON to proper JSON
-		resultsData = await get_data()
-
+		resultsData = await _download_replay(replay_id)
 		if resultsData is None:
 			raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Could not parse replay")
 
-
-
+		#region Parse gaijin JSON to proper JSON
+		self = cls()
 		self.update({
 			"status": "OK",
 			"matchId": resultsData.header.session_id,
@@ -171,11 +180,14 @@ class Replay(dict):
 		return self
 
 	@staticmethod
-	async def get_cached(replay_id: int|str) -> Replay | None:
+	def _normalize_id(replay_id: int | str) -> str:
 		if isinstance(replay_id, str):
-			replay_id = int(replay_id, 16) # Forces lowercase hex
-		replay_id = f"{replay_id:016x}"
-		entry = await Cache.CACHES["replay"].get(replay_id)
+			replay_id = int(replay_id, 16)
+		return f"{replay_id:016x}"
+
+	@classmethod
+	async def get_cached(cls, replay_id: int | str) -> Replay | None:
+		entry = await Cache.CACHES["replay"].get(cls._normalize_id(replay_id))
 		return entry.obj if entry is not None else None
 
 	@staticmethod

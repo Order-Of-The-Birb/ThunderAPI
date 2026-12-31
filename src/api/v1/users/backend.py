@@ -4,7 +4,7 @@ from utils.auth import LoginEntry
 from utils.connection import Request
 from utils.helper import dictUtil
 
-from .models import PlayerRank, TerseReturnModel
+from .models import GamemodesEnum, PlayerRank, TerseReturnModel
 
 
 async def get_terse(user:LoginEntry, *userIds:int|str) -> dict[str, TerseReturnModel]:
@@ -32,94 +32,59 @@ async def get_terse(user:LoginEntry, *userIds:int|str) -> dict[str, TerseReturnM
 
 	return data
 
-async def get_self(user:LoginEntry):
-	userData = await get_user(user, user.uidHint)
 
-	return await dictUtil.KeyRem("summary", "statistics", "countries").run(userData)
+async def _get_public_userstat(user: LoginEntry, userid: int) -> dict:
+	return await Request.send_template(user, "get_public_userstat", userId=userid)
 
-async def get_user(user:LoginEntry, userid: int):
-	data = await Request.send_template(
-		user,
-		"get_public_userstat",
-		userId=userid
-	)
-	SANITIZE = (
-		dictUtil.KeyMod("userid", new_name="id", convert=lambda x: int(x)),
-		dictUtil.KeyMod("userstat", new_name="statistics"),
-		dictUtil.KeyMod("lastDay", new_name="last_login", convert=lambda x: datetime.fromtimestamp(x, UTC).date()),
-		dictUtil.KeyMod("registerDay", new_name="registered_at", convert=lambda x: datetime.fromtimestamp(x, UTC)),
-		dictUtil.KeyRem(
-			"shcType",
-			"background",
-			"frame",
-			"icon",
-			"iconName",
-			"title",
-			"closedUnlocks",
-			"unlocks",
-			"titles",
-			"classinessAwards",
-			"leaderboard",
-			"aircrafts",
-			"era",
-			"slots",
-			"unitsPerCountry",
-			"clanId",
-			"clanMemberRole",
-			"clanName",
-			"clanType",
-			"clanTag",
-			"exp",
-			"expConverted"
-		),
-	)
-	new_countries_data = {}
-	for country in data["era"]:
-		new_countries_data[country.removeprefix("country_")] = {
-			"max_ranks": data["era"][country],
-			"numUnits": data["unitsPerCountry"].get(country, {}).get("numUnits", 0),
-			"numEliteUnits": data["unitsPerCountry"].get(country, {}).get("numEliteUnits", 0),
-			"current_lineup": tuple(data["slots"].get(country, {}).keys()),
-			"units": tuple(data["aircrafts"].get(country, {}).keys())
-		}
-	data["countries"] = new_countries_data
-	del new_countries_data
 
-	if "clanTag" in data: # User is a squadron member
-		data["clan"] = {
+async def get_user_meta(user: LoginEntry, userid: int) -> dict:
+	data = await _get_public_userstat(user, userid)
+	level = PlayerRank.get_level(data["exp"])
+	meta = {
+		"id": int(data["userid"]),
+		"nick": data["nick"],
+		"last_login": datetime.fromtimestamp(data["lastDay"], UTC).date(),
+		"registered_at": datetime.fromtimestamp(data["registerDay"], UTC),
+		"rank": {"title": PlayerRank.from_level(level).name, "level": level},
+		"numEliteUnits": data["numEliteUnits"],
+		"penaltyStatus": data["penaltyStatus"]
+	}
+	if "clanTag" in data:
+		meta["clan"] = {
 			"tag": data["clanTag"],
 			"name": data["clanName"],
 			"type": data["clanType"],
 			"role": data["clanMemberRole"],
 			"id": int(data["clanId"])
 		}
+	return meta
 
-	level = PlayerRank.get_level(data["exp"])
-	data["rank"] = {
-		"title": PlayerRank.from_level(level).name,
-		"level": level
-	}
 
-	VEHICLE_SANITIZE = (
-		dictUtil.KeyRem("was_in_session"),
-		# No clue how this calculates to battles,
-		# These numbers are different from the in-game "battles" values
-		dictUtil.KeyMod("flyouts", new_name="respawns"),
-		dictUtil.KeyMod("wp_total", new_name="total_sl"),
-		dictUtil.KeyMod("online_exp_total", new_name="total_rp")
-	)
+async def get_user_stats(user: LoginEntry, userid: int, mode: GamemodesEnum) -> dict:
+	stats = (await _get_public_userstat(user, userid))["userstat"]
+	key = "simulation" if mode == GamemodesEnum.simulator and "simulation" in stats else mode.value
+	return stats[key]["total"] if key in stats else {}
 
-	data["userstat"] = await dictUtil.KeyRem("new").run(data["userstat"])
-	for mode in data["userstat"]:
-		m_data: dict[str, dict[str, int]] = data["userstat"][mode].pop("total")
-		for vehicle, v_data in m_data.items():
-			m_data[vehicle] = await dictUtil.run_all(v_data, VEHICLE_SANITIZE)
-		data["userstat"][mode] = m_data
-	data["userstat"] = await dictUtil.KeyMod("simulation", new_name="simulator").run(data["userstat"])
-	for mode in data["summary"]:
-		data["summary"][mode] = await dictUtil.KeyMod("hardcore", new_name="simulator").run(data["summary"][mode])
 
-	data = await dictUtil.run_all(data, SANITIZE)
+async def get_user_countries(user: LoginEntry, userid: int) -> dict:
+	data = await _get_public_userstat(user, userid)
+	countries = {}
+	for country, ranks in data["era"].items():
+		counts = data["unitsPerCountry"].get(country, {})
+		countries[country.removeprefix("country_")] = {
+			"max_ranks": ranks,
+			"numUnits": counts.get("numUnits", 0),
+			"numEliteUnits": counts.get("numEliteUnits", 0),
+			"current_lineup": tuple(data["slots"].get(country, {})),
+			"units": tuple(data["aircrafts"].get(country, {}))
+		}
+	return countries
 
-	return data
+
+async def get_user_summary(user: LoginEntry, userid: int) -> dict:
+	summary = (await _get_public_userstat(user, userid))["summary"]
+	for modes in summary.values():
+		if "hardcore" in modes:
+			modes["simulator"] = modes.pop("hardcore")
+	return summary
 
