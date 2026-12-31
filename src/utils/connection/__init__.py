@@ -1,5 +1,4 @@
-from datetime import timedelta
-from json import JSONDecodeError, dumps, loads
+from json import JSONDecodeError, dumps
 from random import choice, randint
 from typing import TYPE_CHECKING, Any
 
@@ -9,6 +8,7 @@ from fastapi import HTTPException, status
 import utils.connection.network as Network
 from utils.connection.blk_utils import Compress, Decompress
 from utils.connection.const import Actions, AuthLevel, GaijinErrorCodes, ServerPool
+from utils.connection.json_utils import decode_json
 from utils.connection.templates import TEMPLATES
 from utils.connection.templates import load as load_template
 
@@ -108,8 +108,6 @@ class Request:
 	) -> "Request":
 		if remove_keys is None:
 			remove_keys = set()
-		if user.entry is not None and user.entry.timeLeft() <= timedelta(minutes=30):
-			await user.entry.refresh()
 		if template not in TEMPLATES:
 			raise ValueError(f"Unknown template '{template}'. Available: {TEMPLATES}")
 		tpl = load_template(template)
@@ -172,20 +170,22 @@ class Request:
 			raise RuntimeError(f"Unknown key `{key}` provided. Please edit template `{self.__template}`")
 
 	async def add_auth_headers(self):
-		if self.user.entry is not None:
-			authTimeLeft = self.user.entry.timeLeft()
-			if authTimeLeft <= timedelta(minutes=30):
-				await self.user.entry.refresh()
+		entry = self.user.entry
+		if entry is not None:
+			await entry.refresh()
+			jwt = entry.jwt
+		else:
+			jwt = self.user.jwt
 		if "Authorization" in self.body:
-			self.body["Authorization"] = f"Bearer {self.user.jwt}"
+			self.body["Authorization"] = f"Bearer {jwt}"
 		elif "token" in self.body:
-			self.body["token"] = self.user.jwt
+			self.body["token"] = jwt
 			self.body["uidHint"] = str(self.user.uidHint)
 			self.body["transactid"] = str(randint(0, 999999999999))
 		elif "Authorization" in self.headers:
-			self.headers["Authorization"] = f"Bearer {self.user.jwt}"
+			self.headers["Authorization"] = f"Bearer {jwt}"
 		elif "token" in self.headers:
-			self.headers["token"] = self.user.jwt
+			self.headers["token"] = jwt
 			self.headers["uidHint"] = str(self.user.uidHint)
 			self.headers["transactid"] = str(randint(0, 999999999999))
 		return
@@ -260,6 +260,6 @@ class Request:
 				"success": True
 			}
 		try:
-			return loads(response)
+			return decode_json(response)
 		except (JSONDecodeError, UnicodeDecodeError):
 			return (await Decompress.async_init(response)).as_dict()

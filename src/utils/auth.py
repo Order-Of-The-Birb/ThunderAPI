@@ -25,7 +25,7 @@ from secrets import compare_digest, token_urlsafe
 from weakref import WeakValueDictionary
 
 from aiohttp import ClientConnectionError, ClientResponseError
-from aiosqlite import OperationalError, Row, connect
+from aiosqlite import Connection, OperationalError, Row, connect
 from apscheduler.job import Job
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
@@ -52,6 +52,7 @@ else:
 	_MACHINE_ID = USERS_DB.MACHINE_ID.read_text().strip()
 
 _CHALLENGE_LIFETIME = timedelta(minutes=15)
+_REFRESH_BEFORE = timedelta(minutes=30)
 
 @dataclass(slots=True)
 class _Pending2FA:
@@ -62,6 +63,7 @@ class _Pending2FA:
 
 _PENDING_2FA: dict[str, _Pending2FA] = {}
 _login_locks: WeakValueDictionary[str, Lock] = WeakValueDictionary()
+_refresh_locks: WeakValueDictionary[str, Lock] = WeakValueDictionary()
 
 def _log_refresh_failure(account: str, error: object) -> None:
 	# Upstream error text can contain account data. Log only fixed categories.
@@ -149,11 +151,26 @@ class UserAuth:
 				self
 			)
 
-		async def refresh(self):
-			_logger.debug("Refreshing login entry")
-			if datetime.now(UTC) > self.expires:
-				raise AuthenticationError(status.HTTP_401_UNAUTHORIZED, "Login expired. Please reauthenticate.")
+		async def refresh(self, *, force: bool = False):
+			"""Refresh a session near expiry or when explicitly requested."""
+			if not force and self.timeLeft() > _REFRESH_BEFORE:
+				return
 
+			# Each request and the scheduled job load separate snapshots of the same login.
+			lock = _refresh_locks.setdefault(self.hashed, Lock())
+			async with lock:
+				current = await self.from_hash(self._parent, self.hashed)
+				if current is None:
+					raise AuthenticationError(status.HTTP_401_UNAUTHORIZED, "Login expired. Please reauthenticate.")
+				if force or current.timeLeft() <= _REFRESH_BEFORE:
+					await current.__refresh()
+
+				# Adopt the persisted credentials without marking them as pending usage updates.
+				self.jwt = self.__saved[DbSchema.tokens.JWT] = current.jwt
+				self.expires = self.__saved[DbSchema.tokens.EXPIRES] = current.expires
+
+		async def __refresh(self):
+			_logger.debug("Refreshing login entry")
 			async with Network.operation() as session:
 				async with session.post(
 					"https://auth.gaijinent.com/login_token.php",
@@ -170,8 +187,7 @@ class UserAuth:
 			if content.get("status") == "LOGINERROR":
 				_log_refresh_failure("user", content.get("error"))
 				if content.get("error") == "Wrong token":
-					self.expires = datetime.now(UTC)
-					return
+					raise AuthenticationError(status.HTTP_401_UNAUTHORIZED, "Login expired. Please reauthenticate.")
 				raise AuthenticationError(status.HTTP_400_BAD_REQUEST, "Gaijin token refresh failed")
 
 			self.expires = datetime.now(UTC) + timedelta(seconds=int(content["token_exp"]))
@@ -179,7 +195,9 @@ class UserAuth:
 			if "jwt" in content:
 				self.jwt = content["jwt"]
 
-			await self._write_values()
+			if not await self._write_values():
+				# A logout or replacement login can invalidate this hash during the upstream call.
+				raise AuthenticationError(status.HTTP_401_UNAUTHORIZED, "Login expired. Please reauthenticate.")
 
 		def timeLeft(self) -> timedelta:
 			return self.expires - datetime.now(UTC)
@@ -218,7 +236,7 @@ class UserAuth:
 							return int(squadron["_id"])
 			return None
 
-		async def _write_values(self):
+		async def _write_values(self) -> bool:
 			changed:dict[str, int|str] = {}
 
 			for key, value in self.to_json().items():
@@ -242,8 +260,11 @@ class UserAuth:
 						*changed.values(),
 						self.__saved[DbSchema.tokens.HASH]
 					))
+					if not cur.rowcount:
+						return False
 
 			self.__saved = self.to_json()
+			return True
 
 		def to_json(self) -> dict[str, str|int|datetime|dict[str, str|datetime]]:
 			t = DbSchema.tokens
@@ -263,6 +284,9 @@ class UserAuth:
 	__autorefresh_job:Job = None
 
 	def __init__(self):
+		self.__connection: Connection | None = None
+		self.__transaction_lock = Lock()
+		self.__started = False
 
 		if not USERS_DB.KEY.exists():
 			_logger.warning("No 'users.key' file found, autogenerating a key")
@@ -335,6 +359,15 @@ class UserAuth:
 			entry.last_used = data["used"]
 			await entry._write_values()
 
+	async def _remove_if_unchanged(self, row: Row):
+		# A login may have been used or refreshed since the scheduled job took its snapshot.
+		t = DbSchema.tokens
+		async with self._transaction() as cur:
+			await cur.execute(f"""
+				DELETE FROM {t.t()}
+				WHERE {t.HASH} = ? AND {t.JWT} = ? AND {t.EXPIRES} = ? AND {t.LAST_USED} = ?
+			""", (row[t.HASH], row[t.JWT], row[t.EXPIRES], row[t.LAST_USED]))
+
 	async def _refresh(self):
 		now = datetime.now(UTC)
 		for email in [k for k, v in _PENDING_2FA.items() if v.expires <= now]:
@@ -346,13 +379,13 @@ class UserAuth:
 		for row in rows:
 			entry = await self.Entry.from_row(self, row)
 			if not entry.usedWithin(24*60):
-				await self.remove_entry(entry)
+				await self._remove_if_unchanged(row)
 				continue
 			try:
 				await entry.refresh()
 			except AuthenticationError:
 				_logger.error("Could not refresh login entry")
-				await self.remove_entry(entry)
+				await self._remove_if_unchanged(row)
 			except HTTPException as e:
 				if e.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
 					raise
@@ -378,20 +411,28 @@ class UserAuth:
 
 	@asynccontextmanager
 	async def _transaction(self):
-		con = await connect(USERS_DB.DB)
-		con.row_factory = Row
-		try:
-			cur = await con.cursor()
+		# A transaction owns the connection until its commit or rollback completes.
+		async with self.__transaction_lock:
+			if self.__connection is None:
+				self.__connection = await connect(USERS_DB.DB)
+				self.__connection.row_factory = Row
+
+			con = self.__connection
 			try:
-				yield cur
+				async with con.cursor() as cur:
+					yield cur
 				await con.commit()
-			except Exception:
-				await con.rollback()
+			except BaseException:
+				# Cancellation can leave a queued write behind. Never reuse that connection.
+				self.__connection = None
+				with suppress(Exception):
+					await con.rollback()
 				raise
 			finally:
-				await cur.close()
-		finally:
-			await con.close()
+				# Standalone callers outside the app lifespan have no shutdown hook.
+				if not self.__started or self.__connection is None:
+					self.__connection = None
+					await shield(con.close())
 
 	async def start(self):
 		global scheduler
@@ -403,17 +444,25 @@ class UserAuth:
 			)
 		if not scheduler.running:
 			scheduler.start()
+		self.__started = True
 
 	async def close(self):
 		global scheduler
+		if self.__autorefresh_job is not None:
+			if scheduler.running:
+				self.__autorefresh_job.remove()
+			self.__autorefresh_job = None
+		async with self.__transaction_lock:
+			self.__started = False
+			con, self.__connection = self.__connection, None
+			if con is not None:
+				await shield(con.close())
+
 		tasks = [entry.await_task for entry in _PENDING_2FA.values()]
 		_PENDING_2FA.clear()
 		for task in tasks:
 			task.cancel()
 		await gather(*tasks, return_exceptions=True)
-		if self.__autorefresh_job is not None:
-			self.__autorefresh_job.remove()
-			self.__autorefresh_job = None
 
 	async def _init_db(self):
 		USERS_DB.DB.parent.mkdir(parents=True, exist_ok=True)
