@@ -357,22 +357,26 @@ async def sanitizeApplicants(applicants:dict|list|None):
 	if isinstance(applicants, dict):
 		applicants = [applicants,]
 
-	async def _ip_to_offset(x: str) -> int | None:
+	def _ip_to_offset(x: str) -> int | None:
 		try:
-			geo = await asyncio.to_thread(lookup_city, x)
+			geo = lookup_city(x)
 			if geo is None or not geo.location.time_zone:
 				return None
 
-			return await asyncio.to_thread(lookup_utc_offset, geo.location.time_zone)
+			return lookup_utc_offset(geo.location.time_zone)
 		except Exception:
 			return None
+
+	# The GeoIP reader serialises city lookups. Use one worker for the batch.
+	ips = {ip for applicant in applicants if isinstance(ip := applicant.get("ip"), str)}
+	offsets = await asyncio.to_thread(lambda: {ip: _ip_to_offset(ip) for ip in ips}) if ips else {}
 
 	SANITIZATION = (
 		dictUtil.KeyMod("uid", convert=lambda x: int(x)),
 		dictUtil.KeyMod("nick", new_name="nickname"),
 		dictUtil.KeyMod("comments", new_name="comment", default=""),
 		dictUtil.KeyMod("date", new_name="timestamp"),
-		dictUtil.KeyMod("ip", new_name="offset", convert=_ip_to_offset)
+		dictUtil.KeyMod("ip", new_name="offset", convert=lambda ip: offsets.get(ip) if isinstance(ip, str) else None)
 	)
 
 	for i, applicant in enumerate(applicants):

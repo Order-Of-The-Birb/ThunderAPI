@@ -56,7 +56,7 @@ async def login_token(
 	request: Request,
 	user: TokenBearer
 ):
-	await user.entry.refresh()
+	await user.entry.refresh(force=True)
 	return {
 		"expires": dtToTimestamp(user.entry.expires),
 		"status": "OK"

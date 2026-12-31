@@ -6,6 +6,7 @@ from enum import StrEnum
 from random import randint
 from typing import Any, TypedDict
 
+from aiohttp import ClientSession
 from fastapi import HTTPException, status
 
 import utils.connection.network as Network
@@ -13,6 +14,9 @@ from api.v1.shared import IntString
 from utils.auth import LoginEntry
 from utils.connection import Request
 from utils.helper import dictUtil, dtToTimestampMs
+
+_INVENTORY_LIMIT = 16
+_INVENTORY_SLOTS = asyncio.Semaphore(_INVENTORY_LIMIT)
 
 
 class User:
@@ -317,8 +321,34 @@ class User:
 			return data["balance"]/10000
 		raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Failed to get balance")
 
+	async def _inventory_batch[K](
+		self, session: ClientSession, template: str, required_field: str, requests: dict[K, dict[str, Any]]
+	) -> dict[K, dict[str, Any]]:
+		pending = iter(requests.items())
+		responses: dict[K, dict[str, Any]] = {}
+
+		async def worker() -> None:
+			for key, params in pending:
+				# Share the proxy limit across concurrent inventory requests.
+				async with _INVENTORY_SLOTS:
+					response = await Request.send_template(self.login, template, session=session, **params)
+				result = response.get("result") if isinstance(response, dict) else None
+				if not isinstance(result, dict) or result.get("success") is False or result.get(required_field) is None:
+					raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Incomplete response from {template}")
+				responses[key] = response
+
+		tasks = [asyncio.create_task(worker()) for _ in range(min(_INVENTORY_LIMIT, len(requests)))]
+		try:
+			await asyncio.gather(*tasks)
+		except BaseException:
+			# Finish all users of the shared session before leaving Network.operation().
+			for task in tasks:
+				task.cancel()
+			await asyncio.gather(*tasks, return_exceptions=True)
+			raise
+		return responses
+
 	async def inventory(self) -> dict[tuple[str, Any, int], InventoryItem]:
-		items:dict[tuple[str, Any, int], User.InventoryItem] = {}
 		async with Network.operation() as session:
 			contexts = await Request.send_template(
 				self.login,
@@ -327,33 +357,34 @@ class User:
 			)
 			if "result" not in contexts or not contexts["result"].get("success", False):
 				raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Could not get contexts")
-			for context in contexts["result"]["contexts"]:
-				ctx_data = await Request.send_template(
-					self.login,
-					"GetContextContents",
-					session=session,
-					contextid=context["id"]
-				)
-				if "result" not in ctx_data:
-					continue
-				context_id = int(context["id"])
-				for item in ctx_data["result"]["assets"]:
-					asset_class = item["class"][0]
-					key = (asset_class["name"], asset_class["value"], context_id)
-					existing = items.get(key)
-					if existing is not None:
-						existing.ids.append(int(item["id"]))
-						continue
 
-					item_data = await Request.send_template(
-						self.login,
-						"GetAssetClassInfo",
-						session=session,
-						class_name0=asset_class["name"],
-						class_value0=asset_class["value"]
-					)
-					if "result" in item_data:
-						items[key] = self.InventoryItem.from_json(item_data, self.login, item, context_id)
+			context_ids = [context["id"] for context in contexts["result"]["contexts"]]
+			contents = await self._inventory_batch(
+				session, "GetContextContents", "assets",
+				{context_id: {"contextid": context_id} for context_id in context_ids}
+			)
+
+			# Keep the original context and asset order even when responses arrive out of order.
+			groups: dict[tuple[str, Any, int], list[dict[str, Any]]] = {}
+			for raw_id in context_ids:
+				context_id = int(raw_id)
+				for asset in contents[raw_id]["result"]["assets"]:
+					asset_class = asset["class"][0]
+					key = (asset_class["name"], asset_class["value"], context_id)
+					groups.setdefault(key, []).append(asset)
+
+			# Class metadata is shared across contexts. Asset IDs belong to a single context.
+			classes = await self._inventory_batch(
+				session, "GetAssetClassInfo", "asset",
+				{(name, value): {"class_name0": name, "class_value0": value} for name, value, _ in groups}
+			)
+
+		items: dict[tuple[str, Any, int], User.InventoryItem] = {}
+		for key, assets in groups.items():
+			name, value, context_id = key
+			item = self.InventoryItem.from_json(classes[name, value], self.login, assets[0], context_id)
+			item.ids.extend(int(asset["id"]) for asset in assets[1:])
+			items[key] = item
 		return items
 
 	async def sell(self, item_hash: str, price: Decimal | float, count: int = 1, anonymous: bool = False) -> tuple[InventoryItem.SellData, ...]:

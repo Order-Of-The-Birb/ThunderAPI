@@ -1,5 +1,5 @@
 import asyncio
-from collections import deque
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from logging import getLogger
@@ -17,48 +17,47 @@ class Cache[T]:
 		created: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 	ON_EMPTY: Callable[[], Any] = lambda: ...
-	queue: deque[Entry] = field(default_factory=lambda: deque())
+	index: OrderedDict[str, Entry] = field(default_factory=OrderedDict)
 	CLEANUP_AFTER: timedelta = field(default_factory=lambda: timedelta(minutes=15))
 	LOCK: asyncio.Lock = field(default_factory=lambda: asyncio.Lock())
-	async def cleanup(self):
+
+	def _expire_locked(self) -> None:
+		if not self.index:
+			return
 		now = datetime.now(UTC)
-		before_len = len(self.queue)
+		while self.index:
+			if now - next(iter(self.index.values())).created <= self.CLEANUP_AFTER:
+				return
+			self.index.popitem(last=False)
+		self.ON_EMPTY()
+
+	async def cleanup(self) -> None:
 		async with self.LOCK:
-			while len(self.queue) > 0 and (now - self.queue[0].created) > self.CLEANUP_AFTER:
-				self.queue.popleft()
-		if len(self.queue) == 0 and before_len != 0:
-			self.ON_EMPTY()
+			self._expire_locked()
 
 	async def add(self, key: str, obj: T) -> None:
 		async with self.LOCK:
-			self.queue.append(
-				self.Entry(key, obj)
-			)
+			self.index[key] = self.Entry(key, obj)
+			# Replacing a key renews its lifetime, so it must expire last.
+			self.index.move_to_end(key)
+
 	async def clear(self) -> None:
 		async with self.LOCK:
-			self.queue.clear()
-
-	def _find(self, key: str) -> Entry | None:
-		for entry in self.queue:
-			if entry.key == key:
-				return entry
-		return None
+			self.index.clear()
 
 	async def get(self, key: str) -> Entry | None:
-		await self.cleanup()
 		async with self.LOCK:
-			return self._find(key)
+			self._expire_locked()
+			return self.index.get(key)
 
 	async def get_or_compute(self, key: str, factory: Callable[[], Awaitable[T]]) -> T:
-		entry = await self.get(key)
-		if entry is not None:
-			return entry.obj
 		async with self.LOCK:
-			entry = self._find(key)
+			self._expire_locked()
+			entry = self.index.get(key)
 			if entry is not None:
 				return entry.obj
 			value = await factory()
-			self.queue.append(self.Entry(key, value))
+			self.index[key] = self.Entry(key, value)
 			return value
 
 LONG_RUNNING: tuple[asyncio.Task] = () # Set in main.py
