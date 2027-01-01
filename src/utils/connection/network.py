@@ -1,7 +1,6 @@
 import asyncio
 from contextlib import AbstractAsyncContextManager
 from enum import IntEnum, auto
-from json import loads
 from logging import getLogger as _getLogger
 from typing import Any, Awaitable, Callable, Literal, overload
 
@@ -11,6 +10,7 @@ from fastapi import HTTPException
 from fastapi.concurrency import asynccontextmanager
 
 from .const import GaijinErrorCodes
+from .json_utils import decode_json
 
 _logger = _getLogger(__name__)
 
@@ -145,7 +145,7 @@ async def handle_response(resp:ClientResponse, convert:ReturnType) -> dict[str, 
 		case ReturnType.TEXT:
 			return content.decode("utf-8")
 		case ReturnType.JSON:
-			return loads(content)
+			return decode_json(content)
 		case ReturnType.BIN:
 			return content
 	raise ValueError(f"Invalid ReturnType '{convert}'")

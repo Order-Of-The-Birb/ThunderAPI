@@ -3,7 +3,6 @@ from asyncio import to_thread
 from bz2 import compress as bzcompress
 from bz2 import decompress as bzdecompress
 from enum import IntEnum
-from json import loads
 from logging import getLogger
 from subprocess import run as run_process
 
@@ -11,6 +10,7 @@ from lz4.block import compress as lz4compress
 from lz4.block import decompress as lz4decompress
 
 from config import BINBLK, WT_EXT_CLI
+from utils.connection.json_utils import decode_json
 
 _logger = getLogger(__name__)
 
@@ -31,7 +31,7 @@ class Decompress(dict):
 		)
 		if unpacked.returncode != 0:
 			raise RuntimeError(f"wt_ext_cli failed to unpack (exit code {unpacked.returncode})")
-		super().__init__(loads(unpacked.stdout))
+		super().__init__(decode_json(unpacked.stdout))
 	@classmethod
 	async def async_init(cls, data:bytes):
 		return await to_thread(cls, data)
