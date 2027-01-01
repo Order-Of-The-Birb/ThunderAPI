@@ -63,7 +63,7 @@ async def get_user_meta(user: LoginEntry, userid: int) -> dict:
 async def get_user_stats(user: LoginEntry, userid: int, mode: GamemodesEnum) -> dict:
 	stats = (await _get_public_userstat(user, userid))["userstat"]
 	key = "simulation" if mode == GamemodesEnum.simulator and "simulation" in stats else mode.value
-	return stats[key]["total"] if key in stats else {}
+	return stats.get(key, {}).get("total", {})
 
 
 async def get_user_countries(user: LoginEntry, userid: int) -> dict:

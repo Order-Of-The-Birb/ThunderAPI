@@ -21,7 +21,7 @@ async def _part_exists(session: ClientSession, base_url: str, part: int) -> bool
 			return False
 		if code == 429:
 			if wait_time == 60:
-				raise HTTPException(429, detail="Replay server rate limit exceeded. Please try again later.")
+				raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail="Replay server rate limit exceeded. Please try again later.")
 			await sleep(wait_time)
 			wait_time = min(wait_time * 2, 60)
 			continue
@@ -32,7 +32,7 @@ async def _part_exists(session: ClientSession, base_url: str, part: int) -> bool
 
 async def _last_part(session: ClientSession, base_url: str) -> int:
 	if not await _part_exists(session, base_url, 0):
-		raise HTTPException(404, detail="Replay could not be found")
+		raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Replay could not be found")
 
 	# Parts are consecutive. Double the probe index until we find a missing part.
 	block_size = 5
