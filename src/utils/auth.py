@@ -237,6 +237,7 @@ class UserAuth:
 			return None
 
 		async def _write_values(self) -> bool:
+			"""Persist changed fields. Returns False if an update matched no row."""
 			changed:dict[str, int|str] = {}
 
 			for key, value in self.to_json().items():
@@ -249,19 +250,21 @@ class UserAuth:
 				else:
 					changed[key] = value
 
+			if not changed:
+				return True
+
 			async with self._parent._transaction() as cur:
-				if changed:
-					await cur.execute(f"""
-						UPDATE {DbSchema.tokens.t()}
-						SET {", ".join([f"{k} = ?" for k in changed.keys()])}
-						WHERE {DbSchema.tokens.HASH} = ?
-					""",
-					(
-						*changed.values(),
-						self.__saved[DbSchema.tokens.HASH]
-					))
-					if not cur.rowcount:
-						return False
+				await cur.execute(f"""
+					UPDATE {DbSchema.tokens.t()}
+					SET {", ".join([f"{k} = ?" for k in changed.keys()])}
+					WHERE {DbSchema.tokens.HASH} = ?
+				""",
+				(
+					*changed.values(),
+					self.__saved[DbSchema.tokens.HASH]
+				))
+				if not cur.rowcount:
+					return False
 
 			self.__saved = self.to_json()
 			return True
