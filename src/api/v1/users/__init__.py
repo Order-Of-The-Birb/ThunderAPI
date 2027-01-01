@@ -7,9 +7,8 @@ from typing_extensions import Annotated
 from api.shared import limiter
 from api.v1.shared import OptionalAuth, ServerBearer, TokenBearer
 from utils.connection import Request
-from utils.helper import dictUtil
 
-from .backend import get_self, get_terse, get_user
+from .backend import get_terse, get_user_countries, get_user_meta, get_user_stats, get_user_summary
 from .models import SIMPLE_COUNTRIES, GamemodesEnum, TerseReturnModel, UserWishlistModel, getUserDirect
 
 router = APIRouter(
@@ -72,11 +71,11 @@ async def get_self_meta(
 	request: faRequest,
 	user: TokenBearer
 ):
-	return await get_self(user)
+	return await get_user_meta(user, user.uidHint)
 
 @router.get(
 	"/{userid}/meta",
- 	summary="Gets metadata about a user",
+	summary="Gets metadata about a user",
 	response_model=getUserDirect.metaModel
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "users")
@@ -85,11 +84,7 @@ async def get_user_direct_meta(
 	user: ServerBearer,
 	userid: Annotated[int, Path(title="The ID of the user to get information about", description="The ID of the user to get information about", gt=0)],
 ):
-	data = await get_user(user, userid)
-	SANITIZE = (
-		dictUtil.KeyRem("summary", "statistics", "countries"),
-	)
-	return await dictUtil.run_all(data, SANITIZE)
+	return await get_user_meta(user, userid)
 
 @router.get(
 	"/{userid}/stats",
@@ -103,7 +98,7 @@ async def get_user_direct_stats(
 	userid: Annotated[int, Path(title="The ID of the user to get information about", description="The ID of the user to get information about", gt=0)],
 	mode: Annotated[GamemodesEnum, Query(title="The gamemode to query the data for")]
 ):
-	return (await get_user(user, userid))["statistics"].get(mode, {})
+	return await get_user_stats(user, userid, mode)
 
 @router.get(
 	"/{userid}/countries",
@@ -116,7 +111,7 @@ async def get_user_direct_countries(
 	user: ServerBearer,
 	userid: Annotated[int, Path(title="The ID of the user to get information about", description="The ID of the user to get information about", gt=0)],
 ):
-	return (await get_user(user, userid))["countries"]
+	return await get_user_countries(user, userid)
 
 
 @router.get(
@@ -147,4 +142,4 @@ async def get_user_direct_summary(
 	user: ServerBearer,
 	userid: Annotated[int, Path(title="The ID of the user to get information about", description="The ID of the user to get information about", gt=0)],
 ):
-	return (await get_user(user, userid))["summary"]
+	return await get_user_summary(user, userid)

@@ -336,21 +336,24 @@ class User:
 				)
 				if "result" not in ctx_data:
 					continue
+				context_id = int(context["id"])
 				for item in ctx_data["result"]["assets"]:
+					asset_class = item["class"][0]
+					key = (asset_class["name"], asset_class["value"], context_id)
+					existing = items.get(key)
+					if existing is not None:
+						existing.ids.append(int(item["id"]))
+						continue
+
 					item_data = await Request.send_template(
 						self.login,
 						"GetAssetClassInfo",
 						session=session,
-							class_name0=item["class"][0]["name"],
-							class_value0=item["class"][0]["value"]
+						class_name0=asset_class["name"],
+						class_value0=asset_class["value"]
 					)
-					if "result" not in item_data:
-						continue
-					key = (item["class"][0]["name"], item["class"][0]["value"], int(context["id"]))
-					if key in items:
-						items[key].ids.append(int(item["id"]))
-					else:
-						items[key] = self.InventoryItem.from_json(item_data, self.login, item, int(context["id"]))
+					if "result" in item_data:
+						items[key] = self.InventoryItem.from_json(item_data, self.login, item, context_id)
 		return items
 
 	async def sell(self, item_hash: str, price: Decimal | float, count: int = 1, anonymous: bool = False) -> tuple[InventoryItem.SellData, ...]:
