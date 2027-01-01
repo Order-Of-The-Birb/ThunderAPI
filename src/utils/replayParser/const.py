@@ -64,6 +64,11 @@ DIFFICULTY_NAMES = {
 	10: "simulator",
 }
 
+# Mission file directory segments (lowercased) -> conventional mode. Checked before CHAPTER_MODES.
+MISSION_PATH_MODES = {
+	"enduring_confrontation": "enduring_confrontation",
+}
+
 # Exact chapter_name (lowercased) -> conventional mode. Checked before MISSION_MODES.
 CHAPTER_MODES = {
 	"air_ground_dom": "domination",
@@ -99,7 +104,11 @@ MISSION_MODES = {
 def difficulty_name(value: int) -> str:
 	return DIFFICULTY_NAMES.get(value, "Unknown")
 
-def battle_mode_name(chapter_name: str, mission_name: str) -> str:
+def battle_mode_name(chapter_name: str, mission_name: str, mission_file: str = "") -> str:
+	for segment in mission_file.replace("\\", "/").lower().split("/")[:-1]:
+		mode = MISSION_PATH_MODES.get(segment)
+		if mode is not None:
+			return mode
 	mode = CHAPTER_MODES.get(chapter_name.lower())
 	if mode is not None:
 		return mode
@@ -107,7 +116,7 @@ def battle_mode_name(chapter_name: str, mission_name: str) -> str:
 	for token in sorted(MISSION_MODES, key=len, reverse=True):
 		if mission.endswith(f"_{token}") or f"_{token}_" in mission:
 			return MISSION_MODES[token]
-	_logger.warning(f"Unknown battle mode values given: \n\t{chapter_name =}\n\t{mission_name =}")
+	_logger.warning(f"Unknown battle mode values given: \n\t{chapter_name =}\n\t{mission_name =}\n\t{mission_file =}")
 	return "unknown"
 
 def game_type_name(value: int) -> str:

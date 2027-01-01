@@ -9,6 +9,7 @@ import pytest
 from utils import cache, connection
 from utils.connection import network
 from utils.connection.const import ServerPool
+from utils.replayParser.const import battle_mode_name
 from utils.replayParser.parser import Decompress
 
 from .helpers import response_provider
@@ -192,3 +193,16 @@ async def test_replay_rejects_invalid_id_and_returns_not_found_for_missing_first
 	assert missing.json() == {"detail": "Replay could not be found"}
 	assert len(probes) == 1
 	assert probes[0].endswith("/00000000000000ab/0000.wrpl")
+
+
+def test_battle_mode_name_detects_enduring_confrontation_from_mission_file():
+	assert (
+		battle_mode_name(
+			"test",
+			"air_denmark_I2M",
+			"gamedata/missions/cta/planes/enduring_confrontation/air_denmark_i2m.blk",
+		)
+		== "enduring_confrontation"
+	)
+	assert battle_mode_name("air_ground_dom", "avg_poland_dom") == "domination"
+	assert battle_mode_name("", "avg_poland_conq") == "conquest"
