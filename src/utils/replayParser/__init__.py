@@ -91,7 +91,11 @@ class Replay(dict):
 				"mapType": resultsData.header.mission_name,
 				"difficulty": difficulty_name(resultsData.header.difficulty),
 				"battleType": resultsData.header.chapter_name,
-				"mode": battle_mode_name(resultsData.header.chapter_name, resultsData.header.mission_name),
+				"mode": battle_mode_name(
+					resultsData.header.chapter_name,
+					resultsData.header.mission_name,
+					resultsData.header.mission_file,
+				),
 				"gameVersion": self._decode_version(resultsData.header.game_version),
 				"weather": resultsData.header.weather,
 				"gameTypeName": game_type_name(resultsData.header.game_type),
