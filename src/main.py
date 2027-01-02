@@ -21,9 +21,19 @@ import utils.cache as Cache
 import utils.connection.network as Network
 from api import router
 from api.shared import limiter
-from config import CONTACT, DEFAULT_NETWORK_CFG, FORWARDED_ALLOW_IPS, HOST, LOGS_DIR, PORT, SWAGGER_CSS, SWAGGER_JS
+from config import (
+	CONTACT,
+	DEFAULT_NETWORK_CFG,
+	FORWARDED_ALLOW_IPS,
+	HOST,
+	LOGS_DIR,
+	PORT,
+	SCHEDULER,
+	SWAGGER_CSS,
+	SWAGGER_JS,
+)
 from utils import newsManager, users_auth
-from utils.auth import ServerAuth, scheduler
+from utils.auth import ServerAuth
 from utils.connection import _populate_serverlist
 from utils.connection.blk_utils import Decompress
 from utils.geo import update_db
@@ -73,7 +83,7 @@ async def lifespan(app: FastAPI):
 		stack.push_async_callback(Network.close)
 		await users_auth.start()
 		stack.push_async_callback(users_auth.close)
-		stack.callback(scheduler.shutdown)
+		stack.callback(SCHEDULER.shutdown)
 		utils.server_auth = await ServerAuth.start()
 
 		await users_auth._refresh() # Clean up old entries on startup

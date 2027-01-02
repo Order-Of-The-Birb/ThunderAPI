@@ -1,15 +1,9 @@
 import asyncio
-from datetime import UTC, datetime, time
 from logging import getLogger as _gL
-from re import IGNORECASE
-from re import search as re_search
 from typing import Any
 
-from aiohttp import ClientResponseError
-from bs4 import BeautifulSoup
 from fastapi import HTTPException, status
 
-import utils.connection.network as Network
 from utils.auth import LoginEntry
 from utils.connection import Request
 from utils.geo import lookup_city, lookup_utc_offset
@@ -196,111 +190,6 @@ async def getClan(user: LoginEntry, clanId: int) -> ClanModel:
 	data = await dictUtil.run_all(data, SANITIZE)
 
 	return data
-
-SQB_BRACKET_TIMES = (
-	(
-		time(hour=1, minute=0, tzinfo=UTC),
-		time(hour=7, minute=0, tzinfo=UTC)
-	),
-	(
-		time(hour=14, minute=0, tzinfo=UTC),
-		time(hour=22, minute=0, tzinfo=UTC)
-	)
-)
-SQB_BRACKET_CACHE: tuple[dict[str, datetime|float]] | None = None
-SQB_BRACKET_CACHE_LOCK = asyncio.Lock()
-
-async def get_sqb_brackets() -> tuple[dict[str, datetime|float]]:
-	# Forum closure timeline
-	# 2026-12-28 - Forum goes read-only, meaning SQB information is valid until 2026-12-31
-	# 2027-02-08 - Forum shuts down for good
-	if datetime.now(UTC) >= datetime(year=2027, month=1, day=1, tzinfo=UTC):
-		raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The forums are now unusable for retrieving this data.")
-	async def get_brackets():
-		try:
-			async with Network.get(
-				"https://forum.warthunder.com/t/season-schedule-for-squadron-battles/4446",
-				Network.ReturnType.TEXT,
-				headers={
-					"User-Agent": "Thunderapi/1.0"
-				},
-				timeout=30
-			) as resp:
-				document = BeautifulSoup(resp, "lxml")
-		except ClientResponseError as e:
-			if e.status == 404:
-				# Announced forums shutdown
-				# See: https://warthunder.com/en/news/10366-the-war-thunder-forum-closure-en
-				raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not retrieve SQB brackets due to forum closure") from e
-			raise
-
-		post = document.select_one("div.topic-body.crawler-post")
-		meta = post.select_one("span.crawler-post-infos>meta[itemprop = 'dateModified']")
-		if not meta:
-			raise RuntimeError()
-
-		body = post.select("div.post>p")
-		if len(body) < 2:
-			raise RuntimeError()
-
-
-		title = document.find("meta", itemprop="headline").get("content")
-		year = re_search(r"\([0-9\. ]+ - ([0-9]+\.[0-9]+\.[0-9]+)\)", title, IGNORECASE)
-		if not year:
-			raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Could not fetch forum post title")
-		end_date = datetime.strptime(year.group(1), "%d.%m.%Y").date()
-
-		if end_date < datetime.now(UTC).date():
-			raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Forum post data is outdated. Please try again later.")
-
-		post = str(document.find("div", class_="post").find_all("p")[1]).removeprefix("<p>").removesuffix("</p>").replace("<br/>","").split("\n")
-		del document
-
-		weeks = []
-		for week in post:
-			find = re_search(r"мах (?:BR|БР) ([0-9.]+) \(([0-9.]+)\D+([0-9.]+)\)", week, IGNORECASE)
-			if not find:
-				_logger.warning("regex could not find bracket data")
-				raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Could not retrieve SQB brackets")
-			br = float(find.group(1))
-			start_time = datetime.combine(datetime.strptime(f"{find.group(2)}.{end_date.year}", "%d.%m.%Y").date(), SQB_BRACKET_TIMES[0][0], UTC)
-			end_time = datetime.combine(datetime.strptime(f"{find.group(3)}.{end_date.year}", "%d.%m.%Y").date(), SQB_BRACKET_TIMES[1][1], UTC)
-			weeks.append({
-				"start": start_time,
-				"end": end_time,
-				"br": br
-			})
-		return tuple(weeks)
-
-	global SQB_BRACKET_CACHE
-	async with SQB_BRACKET_CACHE_LOCK:
-		if SQB_BRACKET_CACHE and SQB_BRACKET_CACHE[-1]["end"] >= datetime.now(UTC):
-			return SQB_BRACKET_CACHE
-
-	weeks = await get_brackets()
-
-	async with SQB_BRACKET_CACHE_LOCK:
-		SQB_BRACKET_CACHE = weeks
-	return SQB_BRACKET_CACHE
-
-async def current_sqb_br() -> dict[str, datetime|float]:
-	weeks = await get_sqb_brackets()
-	rn = datetime.now(UTC)
-	for week in weeks:
-		if week["start"] <= rn <= week["end"]:
-			return week
-	for week in weeks:
-		if week["start"] > rn:
-			return week
-	raise HTTPException(status.HTTP_404_NOT_FOUND, "Could not find current bracket data")
-
-async def next_sqb_bracket() -> dict[str, datetime|float]:
-	weeks = await get_sqb_brackets()
-	rn = datetime.now(UTC)
-	for week in weeks:
-		if week["start"] > rn:
-			return week
-	raise HTTPException(status.HTTP_404_NOT_FOUND, "Could not find next bracket data")
 
 async def sanitizeMembers(members:dict|list):
 	if members is None:

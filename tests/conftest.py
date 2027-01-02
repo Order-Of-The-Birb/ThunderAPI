@@ -11,7 +11,7 @@ def pytest_configure(config):
 	environ["DEBUG_MODE"] = "1"
 	import config as runtime
 
-	data_dir = TemporaryDirectory(prefix = "thunderapi-tests-")
+	data_dir = TemporaryDirectory(prefix="thunderapi-tests-")
 	config.add_cleanup(data_dir.cleanup)
 	data_path = Path(data_dir.name)
 	runtime.VEHICLES = data_path / "vehicles"
@@ -20,7 +20,7 @@ def pytest_configure(config):
 	runtime.USERS_DB.MACHINE_ID = data_path / "machine.id"
 
 
-@pytest_asyncio.fixture(autouse = True)
+@pytest_asyncio.fixture(autouse=True)
 async def _autostart_network(monkeypatch):
 	from utils.connection import network
 
@@ -42,7 +42,7 @@ async def api_client(monkeypatch):
 
 	monkeypatch.setattr(app.state.limiter, "enabled", False)
 	# ASGITransport serves requests without starting the production lifespan.
-	async with AsyncClient(transport = ASGITransport(app = app), base_url = "http://testserver") as client:
+	async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client:
 		yield client
 
 

@@ -28,7 +28,7 @@ async def login(client, result):
 		return result
 
 	async with response_provider(provider):
-		response = await client.post("/v1/login", data = credentials)
+		response = await client.post("/v1/login", data=credentials)
 	assert response.status_code == 200
 	assert response.json()["status"] == "OK"
 	assert response.json()["user_id"] == "42"
@@ -42,14 +42,14 @@ async def test_relogin_replaces_token_and_remove_revokes_current_token(api_clien
 	assert first != second
 
 	for headers in ({}, {"Authorization": f"Bearer {first}"}):
-		response = await api_client.delete("/v1/remove", headers = headers)
+		response = await api_client.delete("/v1/remove", headers=headers)
 		assert response.status_code == 401
 
 	current = {"Authorization": f"Bearer {second}"}
-	response = await api_client.delete("/v1/remove", headers = current)
+	response = await api_client.delete("/v1/remove", headers=current)
 	assert response.status_code == 200
 	assert response.json() == {"success": True}
-	assert (await api_client.delete("/v1/remove", headers = current)).status_code == 401
+	assert (await api_client.delete("/v1/remove", headers=current)).status_code == 401
 
 
 @pytest.mark.usefixtures("login_db")
@@ -88,7 +88,7 @@ async def test_market_orders_filter_convert_and_report_cancel_failure(api_client
 		ServerPool.MARKET: "https://market.invalid/market",
 	})
 
-	response = await api_client.get("/v1/market/orders", params = {"orderType": "sell"}, headers = headers)
+	response = await api_client.get("/v1/market/orders", params={"orderType": "sell"}, headers=headers)
 	assert response.status_code == 200
 	assert response.json() == [{
 		"market_hash": "fixture-item",
@@ -99,11 +99,11 @@ async def test_market_orders_filter_convert_and_report_cancel_failure(api_client
 		"amount": 2
 	}]
 
-	missing = await api_client.post("/v1/market/orders/11/cancel", headers = headers)
+	missing = await api_client.post("/v1/market/orders/11/cancel", headers=headers)
 	assert missing.status_code == 404
 	assert cancellation_attempts == []
 
-	rejected = await api_client.post("/v1/market/orders/9007199254740993/cancel", headers = headers)
+	rejected = await api_client.post("/v1/market/orders/9007199254740993/cancel", headers=headers)
 	assert rejected.status_code == 200
 	assert rejected.json() == {"success": False}
 	assert cancellation_attempts == [9007199254740993]
@@ -129,7 +129,7 @@ async def test_replay_routes_parse_footer_and_share_cache(api_client, monkeypatc
 	async def replay_head(url, **kwargs):
 		part, status_code = parts.popleft()
 		assert url.endswith(f"/00000000000000ab/{part}.wrpl")
-		yield SimpleNamespace(status = status_code)
+		yield SimpleNamespace(status=status_code)
 
 	@asynccontextmanager
 	async def replay_get(url, return_type, **kwargs):
@@ -143,7 +143,7 @@ async def test_replay_routes_parse_footer_and_share_cache(api_client, monkeypatc
 			"player": [{"userId": "42", "name": "Fixture Pilot", "team": 1, "shellIntgerceptions": 3}],
 			"matchingInfo": {"42": {"crafts_info": {"0": {"name": "fixture_plane", "rank": 2, "mrank": 8}}}},
 		}
-		return SimpleNamespace(as_dict = lambda: footer)
+		return SimpleNamespace(as_dict=lambda: footer)
 
 	monkeypatch.setitem(cache.CACHES, "replay", cache.Cache())
 	monkeypatch.setattr(network, "head", replay_head)
@@ -180,7 +180,7 @@ async def test_replay_rejects_invalid_id_and_returns_not_found_for_missing_first
 	@asynccontextmanager
 	async def missing_part(url, **kwargs):
 		probes.append(url)
-		yield SimpleNamespace(status = 404)
+		yield SimpleNamespace(status=404)
 
 	monkeypatch.setitem(cache.CACHES, "replay", cache.Cache())
 	monkeypatch.setattr(network, "head", missing_part)
