@@ -54,13 +54,6 @@ async def get_current_bracket() -> dict[str, datetime|float]:
 		if week["start"] > rn:
 			return week
 	raise HTTPException(status.HTTP_404_NOT_FOUND, "Could not find current bracket data")
-async def get_next_bracket() -> dict[str, datetime|float]:
-	brackets = await get_brackets()
-	rn = datetime.now(UTC)
-	for week in brackets:
-		if week["start"] > rn:
-			return week
-	raise HTTPException(status.HTTP_404_NOT_FOUND, "Could not find next bracket data")
 
 def _refresh_check() -> bool:
 	now = datetime.now(UTC)
