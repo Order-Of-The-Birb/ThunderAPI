@@ -296,7 +296,27 @@ async def get_clan_leaderboard_position(
 	"/sqb",
 	summary="Returns the current season's SQB/SRB battle rating brackets",
 	description="Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
-	response_model=tuple[SQBTimeBracket, ...]
+	response_model=tuple[SQBTimeBracket, ...],
+	responses={
+		status.HTTP_502_BAD_GATEWAY: {
+			"description": "Could not retrieve or parse season schedule data from Discord",
+			"headers": {
+				"Retry-After": {
+					"description": "Seconds until the next refresh attempt",
+					"schema": {"type": "integer"}
+				}
+			}
+		},
+		status.HTTP_503_SERVICE_UNAVAILABLE: {
+			"description": "Discord integration is not configured or no current season schedule is available",
+			"headers": {
+				"Retry-After": {
+					"description": "Seconds until the next refresh attempt",
+					"schema": {"type": "integer"}
+				}
+			}
+		},
+	}
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_brackets(
@@ -308,7 +328,27 @@ async def get_brackets(
 	"/sqb/current",
 	summary="Returns the current SQB/SRB bracket, and if one is open, also returns it's start and end time. If currently there is no open timebracket, it returns the next bracket's start and end",
 	description="Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
-	response_model=CurrentSQBBracket
+	response_model=CurrentSQBBracket,
+	responses={
+			status.HTTP_502_BAD_GATEWAY: {
+				"description": "Could not retrieve or parse season schedule data from Discord",
+				"headers": {
+					"Retry-After": {
+						"description": "Seconds until the next refresh attempt",
+						"schema": {"type": "integer"}
+					}
+				}
+			},
+			status.HTTP_503_SERVICE_UNAVAILABLE: {
+				"description": "Discord integration is not configured or no current season schedule is available",
+				"headers": {
+					"Retry-After": {
+						"description": "Seconds until the next refresh attempt",
+						"schema": {"type": "integer"}
+					}
+				}
+			},
+		}
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_current_bracket(
