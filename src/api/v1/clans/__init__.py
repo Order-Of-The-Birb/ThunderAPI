@@ -295,8 +295,8 @@ async def get_clan_leaderboard_position(
 @router.get(
 	"/sqb",
 	summary="Returns the current season's SQB/SRB battle rating brackets",
-	description="Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
-	response_model=tuple[SQBTimeBracket, ...],
+	description="Data is obtained from the official Discord's announcements. If the announcement is late, data won't be accessible and keep throwing errors until they update it",
+	response_model=list[SQBTimeBracket],
 	responses={
 		status.HTTP_502_BAD_GATEWAY: {
 			"description": "Could not retrieve or parse season schedule data from Discord",
@@ -327,7 +327,7 @@ async def get_brackets(
 @router.get(
 	"/sqb/current",
 	summary="Returns the current SQB/SRB bracket, and if one is open, also returns it's start and end time. If currently there is no open timebracket, it returns the next bracket's start and end",
-	description="Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
+	description="Data is obtained from the official Discord's announcements. If the announcement is late, data won't be accessible and keep throwing errors until they update it",
 	response_model=CurrentSQBBracket,
 	responses={
 			status.HTTP_502_BAD_GATEWAY: {
