@@ -84,7 +84,8 @@ async def refresh_season() -> None:
 		if not _refresh_check():
 			return
 		if not SQB_SEASON_DATA.exists():
-			SQB_SEASON_DATA.write_text("1970.01.01;1970.01.01")
+			async with await anyio.open_file(SQB_SEASON_DATA, "x") as file:
+				await file.write("1970.01.01;1970.01.01")
 		async with await anyio.open_file(SQB_SEASON_DATA, "r") as file:
 			header = (await file.readline()).strip().split(";")
 			stored_start = date.strptime(header[0], "%Y.%m.%d")
