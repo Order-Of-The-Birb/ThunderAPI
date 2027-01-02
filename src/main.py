@@ -21,9 +21,19 @@ import utils.cache as Cache
 import utils.connection.network as Network
 from api import router
 from api.shared import limiter
-from config import CONTACT, DEFAULT_NETWORK_CFG, FORWARDED_ALLOW_IPS, HOST, LOGS_DIR, PORT, SWAGGER_CSS, SWAGGER_JS
+from config import (
+	CONTACT,
+	DEFAULT_NETWORK_CFG,
+	FORWARDED_ALLOW_IPS,
+	HOST,
+	LOGS_DIR,
+	PORT,
+	SCHEDULER,
+	SWAGGER_CSS,
+	SWAGGER_JS,
+)
 from utils import newsManager, users_auth
-from utils.auth import ServerAuth, scheduler
+from utils.auth import ServerAuth
 from utils.connection import _populate_serverlist
 from utils.connection.blk_utils import Decompress
 from utils.geo import update_db
@@ -73,7 +83,7 @@ async def lifespan(app: FastAPI):
 		stack.push_async_callback(Network.close)
 		await users_auth.start()
 		stack.push_async_callback(users_auth.close)
-		stack.callback(scheduler.shutdown)
+		stack.callback(SCHEDULER.shutdown)
 		utils.server_auth = await ServerAuth.start()
 
 		await users_auth._refresh() # Clean up old entries on startup
@@ -119,6 +129,28 @@ async def _load_network_config():
 		logger.warning("Failed to fetch server list, using default server list")
 		content = loads(DEFAULT_NETWORK_CFG.read_text())
 	_populate_serverlist(content)
+	del content
+	#endregion
+	try:
+		await vpShared.update_gamefiles()
+	except Exception:
+		logger.exception("An error occurred when trying to update the vehicle files")
+
+	Cache.LONG_RUNNING = (
+		asyncio.create_task(newsManager.mainloop()),
+		asyncio.create_task(update_db())
+	)
+
+	await Cache.start()
+
+	try:
+		yield
+	finally:
+		await Cache.stop()
+
+		SCHEDULER.shutdown()
+		await users_auth.close()
+		await Network.close()
 
 
 debug = int(getenv("DEBUG_MODE", "0")) == 1

@@ -7,9 +7,6 @@ from typing_extensions import Annotated
 
 from api.shared import limiter
 from api.v1.clans.backend import (
-	SQB_BRACKET_TIMES,
-	current_sqb_br,
-	get_sqb_brackets,
 	getClan,
 	getLeaderboard,
 	getLogs,
@@ -17,7 +14,7 @@ from api.v1.clans.backend import (
 )
 from api.v1.models import GenericEmptyResponse
 from api.v1.shared import OptionalAuth, ServerBearer, TokenBearer
-from utils.connection import Request
+from utils.connection import Request, sqb
 
 from .models import (
 	ApplicantModel,
@@ -299,40 +296,32 @@ async def get_clan_leaderboard_position(
 	"/sqb",
 	summary="Returns the current season's SQB/SRB battle rating brackets",
 	description="Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
-	response_model=tuple[SQBTimeBracket, ...],
-	deprecated=True,
-	responses={
-		status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "The forums are no longer up to date. We are working on a new method to retrieve this data."}
-	}
+	response_model=tuple[SQBTimeBracket, ...]
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_brackets(
 	request: faRequest
 ):
-	return await get_sqb_brackets()
+	return await sqb.get_brackets()
 
 @router.get(
 	"/sqb/current",
 	summary="Returns the current SQB/SRB bracket, and if one is open, also returns it's start and end time. If currently there is no open timebracket, it returns the next bracket's start and end",
 	description="Data is obtained from <a href = \"https://forum.warthunder.com/t/season-schedule-for-squadron-battles-01-09-31-10-2026/4446\">the forum post</a>, so after 2026 this endpoint will throw `HTTP 503` errors until a new solution is found",
-	response_model=CurrentSQBBracket,
-	deprecated=True,
-	responses={
-		status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "The forums are no longer up to date. We are working on a new method to retrieve this data."}
-	}
+	response_model=CurrentSQBBracket
 )
 @limiter.shared_limit(getenv("REGULAR_RATE_LIMIT", "30/minute"), "clans")
 async def get_current_bracket(
 	request: faRequest
 ):
-	bracket = await current_sqb_br()
+	bracket = await sqb.get_current_bracket()
 
 	rn = datetime.now(UTC)
 	date = max(rn.date(), bracket["start"].date())
 	last_date = bracket["end"].date()
 
 	while date <= last_date:
-		for start, end in SQB_BRACKET_TIMES:
+		for start, end in sqb.BRACKET_TIMES:
 			start_dt = datetime.combine(date, start, UTC)
 			end_dt = datetime.combine(date, end, UTC)
 			if start_dt <= rn <= end_dt:

@@ -11,6 +11,12 @@ CONTACT_URL = getenv("CONTACT_URL") or None
 CONTACT_EMAIL = getenv("CONTACT_EMAIL") or None
 PRIVACY_POLICY_URL = getenv("PRIVACY_POLICY_URL") or "https://github.com/Order-Of-The-Birb/ThunderAPI/blob/main/PRIVACY.md"
 
+class _discord:
+	TOKEN = getenv("DISCORD_TOKEN") or None
+	CHANNEL_ID = int(getenv("DISCORD_CHANNEL_ID")) or None
+
+DISCORD = _discord()
+
 CONTACT = {
 	"name": CONTACT_NAME
 }
@@ -27,6 +33,7 @@ class _usersDB:
 
 USERS_DB = _usersDB()
 VEHICLES = DATA_DIR / "vehicles"
+SQB_SEASON_DATA = DATA_DIR / "season.csv"
 
 class _geoLitePaths:
 	DB = DATA_DIR / "GeoLite2-City.mmdb"
