@@ -32,7 +32,7 @@ async def run_tests(
 		tests = (tests,)
 	for test in tests:
 		templ = templates.load(test)
-		async def provider(state: str = "init", *, templ = templ):
+		async def provider(state: str = "init", *, templ=templ):
 			if state in templ:
 				return templ[state]
 			if state in extra_templates:
@@ -43,7 +43,7 @@ async def run_tests(
 		async with response_provider(provider):
 			expected = test.value[1]
 			if expected is not None:
-				with pytest.raises(type(expected), check = lambda x, expected = expected: type(x) is type(expected)) as exc_info:
+				with pytest.raises(type(expected), check=lambda x, expected=expected: type(x) is type(expected)) as exc_info:
 					await func(*args, **kwargs)
 				if type(expected) is HTTPException:
 					assert exc_info.value.status_code == expected.status_code

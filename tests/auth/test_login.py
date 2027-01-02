@@ -9,10 +9,10 @@ from ..helpers import response_provider, run_tests
 group = templates.Groups.LOGIN
 
 async def test_login_success():
-	await run_tests("", "", tests = group.SUCCESS, func = auth.login)
+	await run_tests("", "", tests=group.SUCCESS, func=auth.login)
 
 async def test_login_failures():
-	await run_tests("", "", tests = group.FAILURE, func = auth.login)
+	await run_tests("", "", tests=group.FAILURE, func=auth.login)
 
 async def test_2fa_success():
 	templ = templates.load(group.TWO_FACTOR)
