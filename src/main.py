@@ -129,28 +129,6 @@ async def _load_network_config():
 		logger.warning("Failed to fetch server list, using default server list")
 		content = loads(DEFAULT_NETWORK_CFG.read_text())
 	_populate_serverlist(content)
-	del content
-	#endregion
-	try:
-		await vpShared.update_gamefiles()
-	except Exception:
-		logger.exception("An error occurred when trying to update the vehicle files")
-
-	Cache.LONG_RUNNING = (
-		asyncio.create_task(newsManager.mainloop()),
-		asyncio.create_task(update_db())
-	)
-
-	await Cache.start()
-
-	try:
-		yield
-	finally:
-		await Cache.stop()
-
-		SCHEDULER.shutdown()
-		await users_auth.close()
-		await Network.close()
 
 
 debug = int(getenv("DEBUG_MODE", "0")) == 1
