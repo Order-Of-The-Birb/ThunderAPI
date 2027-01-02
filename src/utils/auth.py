@@ -442,8 +442,8 @@ class UserAuth:
 				self._refresh,
 				IntervalTrigger(minutes=10)
 			)
-		if not scheduler.running:
-			scheduler.start()
+		if not SCHEDULER.running:
+			SCHEDULER.start()
 		self.__started = True
 
 	async def close(self):
