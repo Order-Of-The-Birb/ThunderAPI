@@ -15,7 +15,7 @@ PRIVACY_POLICY_URL = getenv("PRIVACY_POLICY_URL") or "https://github.com/Order-O
 
 class _discord:
 	TOKEN = getenv("DISCORD_TOKEN") or None
-	CHANNEL_ID = int(getenv("DISCORD_CHANNEL_ID")) or None
+	CHANNEL_ID = int(getenv("DISCORD_CHANNEL_ID", "0")) or None
 
 DISCORD = _discord()
 
