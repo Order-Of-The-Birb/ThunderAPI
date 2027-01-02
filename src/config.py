@@ -1,6 +1,8 @@
 from os import getenv
 from pathlib import Path
 
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+
 __DEBUG_MODE:bool = int(getenv("DEBUG_MODE", "0")) == 1
 
 DATA_DIR = Path("/data/") if not __DEBUG_MODE else Path(__file__).parent.parent / "data"
@@ -54,3 +56,5 @@ BINBLK = TOOL_DIR / "binBlk"
 
 HOST: str = getenv("HOST", "127.0.0.1") if __DEBUG_MODE else "0.0.0.0"
 PORT: int = int(getenv("PORT", "8000")) if __DEBUG_MODE else 8000
+
+SCHEDULER: AsyncIOScheduler = AsyncIOScheduler()

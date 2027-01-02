@@ -27,21 +27,18 @@ from weakref import WeakValueDictionary
 from aiohttp import ClientConnectionError, ClientResponseError
 from aiosqlite import Connection, OperationalError, Row, connect
 from apscheduler.job import Job
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from cryptography.fernet import Fernet
 from fastapi import HTTPException, status
 
 import utils.connection.network as Network
-from config import USERS_DB
+from config import SCHEDULER, USERS_DB
 from db_schema import DbSchema
 from utils.helper import AuthenticationError, dtToTimestamp
 
 _logger = getLogger(__name__)
 
 #region User Tokens Cache and refresh
-scheduler = AsyncIOScheduler()
-
 _MACHINE_ID: str
 if not USERS_DB.MACHINE_ID.exists():
 	_logger.warning("No 'machine.id' file found, autogenerating a machine ID")
@@ -438,10 +435,10 @@ class UserAuth:
 					await shield(con.close())
 
 	async def start(self):
-		global scheduler
+		global SCHEDULER
 		await self._init_db()
 		if self.__autorefresh_job is None:
-			self.__autorefresh_job = scheduler.add_job(
+			self.__autorefresh_job = SCHEDULER.add_job(
 				self._refresh,
 				IntervalTrigger(minutes=10)
 			)
@@ -450,9 +447,9 @@ class UserAuth:
 		self.__started = True
 
 	async def close(self):
-		global scheduler
+		global SCHEDULER
 		if self.__autorefresh_job is not None:
-			if scheduler.running:
+			if SCHEDULER.running:
 				self.__autorefresh_job.remove()
 			self.__autorefresh_job = None
 		async with self.__transaction_lock:
@@ -525,13 +522,13 @@ class ServerAuth:
 
 		await self.__login()
 
-		self.REFRESH_JOB = scheduler.add_job(
+		self.REFRESH_JOB = SCHEDULER.add_job(
 			self.__refresh,
 			IntervalTrigger(minutes=45)
 		)
 
-		if not scheduler.running:
-			scheduler.start()
+		if not SCHEDULER.running:
+			SCHEDULER.start()
 
 		return self
 
