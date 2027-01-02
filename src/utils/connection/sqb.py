@@ -79,7 +79,7 @@ async def refresh_season() -> None:
 	if not _refresh_check():
 		return
 	if DISCORD.TOKEN is None or DISCORD.CHANNEL_ID is None:
-		raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "This endpoint is currently unavailable")
+		raise _throw_http(status.HTTP_503_SERVICE_UNAVAILABLE, "This endpoint is currently unavailable")
 	async with _SEASON_REFRESH_LOCK:
 		if not _refresh_check():
 			return
